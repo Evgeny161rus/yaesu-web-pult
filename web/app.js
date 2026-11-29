@@ -2310,7 +2310,9 @@ const HOTKEYS = (() => {
 // На телефоне — обычная прокручиваемая колонка.
 function setZoom(z) {
   const w = window.innerWidth, h = window.innerHeight;
-  const fit = w >= 900 && h >= 480;
+  // «Монитор» — не только по ширине: альбомное окно от 720×480 тоже получает
+  // двухколоночную раскладку (иначе на 800×600 остаётся прокручиваемая колонка).
+  const fit = h >= 480 && (w >= 900 || (w >= 760 && w > h));
   document.documentElement.style.zoom = z;
   C.zoom = z;
   const root = document.documentElement.style;

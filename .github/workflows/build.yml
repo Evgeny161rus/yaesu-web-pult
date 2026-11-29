@@ -30,9 +30,21 @@ jobs:
       - name: cty.dat
         shell: pwsh
         run: |
-          try { Invoke-WebRequest https://www.country-files.com/cty/cty.dat -OutFile server\cty.dat -TimeoutSec 60 }
-          catch { Write-Host "cty.dat не скачан: $_"; Set-Content server\cty.dat '' }
-          (Get-Item server\cty.dat).Length
+          $srcs = @('https://www.country-files.com/cty/cty.dat')
+          $ok = $false
+          foreach ($u in $srcs) {
+            for ($try = 0; $try -lt 4; $try++) {
+              try {
+                Invoke-WebRequest $u -OutFile server\cty.dat -TimeoutSec 45
+                $len = (Get-Item server\cty.dat).Length
+                if ($len -gt 200000) { $ok = $true; break }
+              } catch { Write-Host "cty.dat: $u попытка $try не удалась: $_" }
+              Start-Sleep -Seconds 5
+            }
+            if ($ok) { break }
+          }
+          Write-Host ("cty.dat: " + (Get-Item server\cty.dat -ErrorAction SilentlyContinue).Length + " байт")
+          if (-not $ok) { Write-Error 'cty.dat скачать не удалось — релиз не собираем'; exit 1 }
       # Загрузчик PyInstaller собираем из исходников: готовый загрузчик из pip
       # антивирусы (Microsoft Defender) часто ложно считают «Wacatac».
       - name: PyInstaller с собственным загрузчиком

@@ -2332,8 +2332,6 @@ function applyScale() {
   let z = parseFloat(opts.scale);
   const auto = !(z > 0);
   if (auto) z = document.documentElement.dataset.workspace === 'dx' ? 1 : (w < 760 ? 1 : clamp(Math.min(w / 1440, h / 860), 0.9, 2.4));
-  // FT8 uses extra pixels for messages, never magnifies the whole workstation.
-  if (auto && document.body.dataset.op === 'ft8') z = 1;
   const fit = setZoom(z);
   if (fit && auto && document.documentElement.dataset.workspace !== 'dx') {
     // Не мельчить интерфейс на 14″: левая колонка при нехватке высоты прокручивается.

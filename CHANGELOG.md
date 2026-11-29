@@ -42,10 +42,10 @@
 
 ### Исправлено
 
-- FT8/FT4: UDP-пакет `QSOLogged` приведён к стандартному порядку полей WSJT-X
-  (dx_call, dx_grid, tx_freq, mode, ..., time_on, time_off, my_call, my_grid,
-  operator_call). Раньше первым шёл QDateTime, из-за чего HAMLOG-агент,
-  JTAlert, Log4OM, GridTracker и другие потребители падали или теряли связи.
+- FT8/FT4: UDP-пакет `QSOLogged` теперь строго по схеме WSJT-X —
+  `date_time_off, dx_call, dx_grid, tx_freq, mode, rst_sent, rst_rcvd,
+  tx_power, comments, name, date_time_on, operator_call, my_call, my_grid` —
+  без лишних хвостовых полей. Порядок и значения времени проверяются тестом.
 - FT8/FT4: одна запись в ADIF и один UDP-пакет на завершённую связь. Хвостовой
   `73`/`RR73` от корреспондента больше не воспринимается как новый вызов CQ,
   а повторный вызов того же позывного в течение `ft_dup_guard` (по умолчанию

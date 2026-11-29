@@ -119,14 +119,15 @@ class WsjtxUdp:
         self.send(host, port, self._head(0) + struct.pack('>I', 3) + self._s(version) + self._s(''))
 
     def qso_logged(self, host, port, q):
-        # WSJT-X QSOLogged field order (type 5):
-        # dx_call, dx_grid, tx_freq, mode, rst_sent, rst_rcvd, tx_power,
-        # comments, name, time_on, time_off, my_call, my_grid, operator_call.
-        d = self._head(5) + self._s(q['call']) + self._s(q.get('grid', '')) + \
+        # WSJT-X QSOLogged (type 5), schema 2. Id уже добавлен в _head(5).
+        # Порядок полей по NetworkMessage.hpp:
+        # date_time_off, dx_call, dx_grid, freq, mode, rst_sent, rst_rcvd,
+        # tx_power, comments, name, date_time_on, operator_call, my_call, my_grid.
+        d = self._head(5) + self._dt(q['off']) + self._s(q['call']) + self._s(q.get('grid', '')) + \
             struct.pack('>Q', int(q['freq'])) + self._s(q['mode']) + self._s(q.get('rst_sent', '')) + \
             self._s(q.get('rst_rcvd', '')) + self._s(q.get('pwr', '')) + self._s(q.get('comment', '')) + \
-            self._s(q.get('name', '')) + self._dt(q['on']) + self._dt(q['off']) + \
-            self._s(q['my_call']) + self._s(q.get('my_grid', '')) + self._s(q.get('operator', ''))
+            self._s(q.get('name', '')) + self._dt(q['on']) + self._s(q.get('operator', '')) + \
+            self._s(q['my_call']) + self._s(q.get('my_grid', ''))
         self.send(host, port, d)
 
     def logged_adif(self, host, port, adif):
@@ -480,12 +481,12 @@ class Ft8Desk:
             def prio(x):
                 t = x['tags']
                 return ('newdxcc' not in t, 'newband' not in t, 'newcall' not in t, abs(x['f'] - self.rx_hz) > 100, -x['snr'])
-            # A trailing 73/RR73 addressed to us is the end of the previous QSO,
+            # A trailing 73/RR73/RRR addressed to us is the end of the previous QSO,
             # not a new CQ reply. Do not start another QSO with it.
             replies = []
             for i in to_me:
                 w = i['text'].split()
-                if len(w) >= 3 and w[2] in ('73', 'RR73', 'RRR'):
+                if w and w[-1] in ('73', 'RR73', 'RRR'):
                     continue
                 replies.append(i)
             if not replies:

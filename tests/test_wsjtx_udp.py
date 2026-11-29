@@ -25,6 +25,13 @@ def qstring(data, pos):
     return data[pos:pos + length].decode("utf-8"), pos + length
 
 
+def qdatetime(data, pos):
+    # QDate (qint64 julian day) + QTime (quint32 ms since midnight) + timespec (quint8)
+    jd, ms, spec = struct.unpack_from(">qIB", data, pos)
+    value = dt.datetime(1970, 1, 1) + dt.timedelta(days=jd - 2440588, milliseconds=ms)
+    return value, spec, pos + 13
+
+
 def test_qso_logged_follows_wsjtx_field_order():
     class Sock:
         data = b""
@@ -50,6 +57,7 @@ def test_qso_logged_follows_wsjtx_field_order():
 
     pos = 12
     ident, pos = qstring(data, pos)
+    off, off_spec, pos = qdatetime(data, pos)   # Date & Time Off идёт первым
     call, pos = qstring(data, pos)
     grid, pos = qstring(data, pos)
     freq = struct.unpack_from(">Q", data, pos)[0]
@@ -60,14 +68,16 @@ def test_qso_logged_follows_wsjtx_field_order():
     pwr, pos = qstring(data, pos)
     comment, pos = qstring(data, pos)
     name, pos = qstring(data, pos)
-    pos += 13  # QDateTime time_on
-    pos += 13  # QDateTime time_off
+    on, on_spec, pos = qdatetime(data, pos)     # Date & Time On — перед operator
+    operator, pos = qstring(data, pos)
     my_call, pos = qstring(data, pos)
     my_grid, pos = qstring(data, pos)
-    operator, pos = qstring(data, pos)
 
     assert ident == "FTX1-PULT"
+    assert off_spec == 1 and on_spec == 1
+    assert off == dt.datetime(2026, 11, 28, 21, 9, 59)
+    assert on == dt.datetime(2026, 11, 28, 21, 9, 29)
     assert (call, grid, freq, mode) == ("R3DQK", "KO95", 7075500, "FT8")
     assert (rst_sent, rst_rcvd, pwr, comment) == ("-11", "-17", "50", "test")
-    assert (my_call, my_grid, operator) == ("R6AAF", "KN94", "R6AAF")
-    assert pos == len(data), "packet has trailing fields; standard QSOLogged ends after operator_call"
+    assert (operator, my_call, my_grid) == ("R6AAF", "R6AAF", "KN94")
+    assert pos == len(data), "packet has trailing fields; standard QSOLogged ends after my_grid"

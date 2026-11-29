@@ -45,7 +45,7 @@ body.fit #tab-ft8.on { display:flex; flex-direction:column; min-height:0; overfl
 #tab-ft8 .ft-extra[open] .ft-bottom { max-height:180px; overflow:auto; padding:8px; border:1px solid var(--line); border-radius:6px; }
 #tab-ft8 .ft-bottom { grid-template-columns:1fr 1fr; }
 #tab-ft8 .ft-cfg { grid-column:1/-1; }
-@media(min-width:1180px) {
+@media(min-width:900px) {
   #tab-ft8 .ft-main { grid-template-columns:minmax(0,1fr) 340px; grid-template-rows:minmax(0,1fr); }
   #tab-ft8 .ft-side { overflow-y:auto; scrollbar-gutter:stable; }
   #tab-ft8 .ft-ctl { grid-template-columns:1fr; }
@@ -53,11 +53,11 @@ body.fit #tab-ft8.on { display:flex; flex-direction:column; min-height:0; overfl
   #tab-ft8 .ft-status { flex-wrap:wrap; }
   #tab-ft8 .ft-txmsg { width:100%; }
 }
-@media(max-width:1100px) {
+@media(max-width:899px) {
   #tab-ft8 .ft-ctl { grid-template-columns:200px 190px minmax(260px,1fr); }
   #tab-ft8 .ft-msgs { grid-template-columns:1fr; }
 }
-@media(max-width:899px), (max-height:650px) {
+@media(max-width:899px) and (orientation: portrait) {
   body[data-op="ft8"] { overflow:auto; }
   html[data-workspace] body[data-op="ft8"] .layout { display:flex !important; flex-direction:column; height:auto; overflow:visible; }
   body[data-op="ft8"] .col-left { display:block; flex:none; }

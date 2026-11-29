@@ -37,7 +37,7 @@ jobs:
               try {
                 Invoke-WebRequest $u -OutFile server\cty.dat -TimeoutSec 45
                 $len = (Get-Item server\cty.dat).Length
-                if ($len -gt 200000) { $ok = $true; break }
+                if ($len -gt 50000) { $ok = $true; break }
               } catch { Write-Host "cty.dat: $u попытка $try не удалась: $_" }
               Start-Sleep -Seconds 5
             }

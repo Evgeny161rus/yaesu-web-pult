@@ -95,6 +95,7 @@
   "common.stop": "Stop",
   "conn.connecting": "connecting…",
   "conn.lost": "No connection to server",
+  "conn.cert_hint": "No WebSocket connection. The browser probably does not trust the self-signed certificate. Download {url}, add it to trusted certificates and restart the browser.",
   "conn.nolink": "no connection",
   "conn.not_responding": "radio not responding",
   "ctl.af": "AF volume (radio)",

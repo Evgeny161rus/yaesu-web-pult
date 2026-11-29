@@ -1761,7 +1761,17 @@ async def amain(args):
         log.warning("FTDI scope библиотеки не найдены — пытаюсь установить/скачать автоматически")
         st._maybe_scope_autodownload(force=True)
 
-    app = WebServer(web_dir(), st.handle_ws, {'/api/ping': lambda: ('text/plain', b'YAESU-WEB-PULT ' + VERSION.encode())},
+    def cert_route():
+        """Public self-signed certificate, so users can import it and fix WSS."""
+        try:
+            with open(os.path.join(BASE, 'cert.pem'), 'rb') as f:
+                return 'application/x-pem-file', f.read()
+        except OSError:
+            return 'text/plain', b'certificate not found'
+
+    app = WebServer(web_dir(), st.handle_ws,
+                    {'/api/ping': lambda: ('text/plain', b'YAESU-WEB-PULT ' + VERSION.encode()),
+                     '/cert.pem': cert_route},
                     {'/rec/': st.rec_download})
     servers = []
     http_host = '0.0.0.0' if cfg.get('http_lan') else '127.0.0.1'

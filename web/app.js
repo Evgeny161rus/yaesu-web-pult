@@ -75,7 +75,7 @@ const R = {};
 const PAIR = { freq_a: 'freq_b', freq_b: 'freq_a', mode: 'mode_b', mode_b: 'mode' };
 const rawKey = k => (R.vfo && PAIR[k]) ? PAIR[k] : k;     // ключ вида -> ключ трансивера (и обратно)
 const C = {                         // состояние клиента
-  ws: null, authed: false, local: false, info: {},
+  ws: null, authed: false, local: false, info: {}, everOpen: false, certHint: false,
   rate: store.get('rate', 0), pw: store.get('pw', ''),          // 0 = выбрать по месту (ПК — 48 кГц, сеть — 16 кГц)
   audioOn: false, ac: null, player: null, gain: store.get('vol', 100) / 100,
   mic: null, micNode: null, micGainNode: null, micStream: null,
@@ -123,9 +123,17 @@ function connect() {
   const ws = new WebSocket(`${proto}//${location.host}/ws`);
   ws.binaryType = 'arraybuffer';
   C.ws = ws;
-  ws.onopen = () => send({ t: 'hello', pw: C.pw, rate: C.rate || 16000 });
+  ws.onopen = () => { C.everOpen = true; send({ t: 'hello', pw: C.pw, rate: C.rate || 16000 }); };
   ws.onclose = () => {
+    const first = !C.everOpen;
     C.authed = false; renderMeters(); window.dxDesk?.offline(); setLink(false, tr('conn.lost','Нет связи с сервером'), 'conn.lost');
+    if (first && location.protocol === 'https:' && !C.certHint) {
+      C.certHint = true;
+      const url = location.origin + '/cert.pem';
+      toast(tr('conn.cert_hint',
+        'Нет связи по WebSocket. Скорее всего, браузер не доверяет самоподписанному сертификату. Скачайте {url}, добавьте его в доверенные и перезапустите браузер.')
+        .replace('{url}', url), 12000);
+    }
     if (C.txOwner) { C.txOwner = false; updatePtt(); }
     setTimeout(connect, 2000);
   };

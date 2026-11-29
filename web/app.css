@@ -244,7 +244,7 @@ select, input.text, input.num, .freq-input {
 input.num { width: 80px; }
 .grow { flex: 1; min-width: 160px; }
 .btn-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 6px; margin-top: 8px; }
-.btn-grid.modes { grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); }
+.btn-grid.modes { grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); }
 
 .btn {
   background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 7px;
@@ -790,12 +790,23 @@ body.layout-dragging #layoutGhost { display: block; }
 @media (max-width: 900px) { .layout-bar { display: none !important; } }
 
 .top-actions { flex-wrap: wrap; justify-content: flex-end; }
+/* 700–900: компоновка (редактор ниже 900 отключён) и панель сервера не нужны,
+   а громкость ужимаем, чтобы верхняя панель не разъезжалась на планшете в две строки. */
+@media (max-width: 900px) {
+  #btnLayout, #btnPanel, #btnKeys { display: none; }
+  .vol input { width: 80px; }
+  .top-actions { gap: 4px; }
+}
 @media (max-width: 700px) {
   .topbar { flex-wrap: wrap; align-items: flex-start; }
   .brand { order: 0; flex: 1 1 auto; }
   .brand .muted { display: none; }
   .mode-switch { order: 1; width: auto; margin-left: auto; }
-  .top-actions { order: 2; flex: 1 1 100%; justify-content: flex-start; }
+  .top-actions { order: 2; flex: 1 1 100%; justify-content: flex-start; gap: 4px; }
   #btnLayout, #btnKeys, #btnPanel { display: none; }
   .mode-switch button { padding: 0 7px; }
+  .vol::before { display: none; }
+}
+@media (max-width: 400px) {
+  .vol input { width: 56px; }
 }

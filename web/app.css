@@ -118,6 +118,14 @@ body.fit.short-ui .meter-analog { padding: 7px 9px 6px; }
 body.fit.short-ui .dial { width: 130px; height: 130px; }
 html[data-density="normal"] body.fit.short-ui .btn-grid .btn { min-height: 28px; padding: 4px; font-size: 12px; }
 body.fit.tiny-ui .panel { padding: 8px; }
+/* Низкие окна (≤680 px высотой): левая колонка компактнее, чтобы не прокручиваться
+   до шумодава. Шумодав остаётся, но ручка и сетки плотнее. */
+@media (max-height: 680px) {
+  body.fit.short-ui .dial { width: 92px; height: 92px; }
+  body.fit .tune-row { gap: 8px; }
+  body.fit .btn-grid { gap: 4px; margin-top: 4px; }
+  body.fit .btn-grid .btn { min-height: 28px; padding: 4px 5px; font-size: 12px; }
+}
 body.fit.tiny-ui .meter-analog canvas { width: auto; max-width: 100%; max-height: 100px; margin: 0 auto; }
 body.fit.tiny-ui .meter-readout { font-size: 11px; }
 body.fit.tiny-ui .dial { width: 100px; height: 100px; }

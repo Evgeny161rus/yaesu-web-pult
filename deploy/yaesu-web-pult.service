@@ -17,6 +17,9 @@ Restart=on-failure
 RestartSec=5
 # Give the USB/serial/audio stack time to settle after boot
 ExecStartPre=/bin/sleep 2
+# ALSA may restore the stored state before the USB audio card appears;
+# force full playback level once the card is available.
+ExecStartPre=/bin/sh -c 'for i in 1 2 3 4 5 6 7 8 9 10; do for c in Device Device_1 3 4 5; do /usr/bin/amixer -c "$c" sset Speaker 100%% >/dev/null 2>&1 && exit 0; done; sleep 1; done; exit 0'
 # Log to journald (view with: journalctl -u yaesu-web-pult -f)
 StandardOutput=journal
 StandardError=journal

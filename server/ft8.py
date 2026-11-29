@@ -119,11 +119,15 @@ class WsjtxUdp:
         self.send(host, port, self._head(0) + struct.pack('>I', 3) + self._s(version) + self._s(''))
 
     def qso_logged(self, host, port, q):
+        # WSJT-X QSOLogged (type 5), schema 2. Id уже добавлен в _head(5).
+        # Порядок полей по NetworkMessage.hpp:
+        # date_time_off, dx_call, dx_grid, freq, mode, rst_sent, rst_rcvd,
+        # tx_power, comments, name, date_time_on, operator_call, my_call, my_grid.
         d = self._head(5) + self._dt(q['off']) + self._s(q['call']) + self._s(q.get('grid', '')) + \
             struct.pack('>Q', int(q['freq'])) + self._s(q['mode']) + self._s(q.get('rst_sent', '')) + \
             self._s(q.get('rst_rcvd', '')) + self._s(q.get('pwr', '')) + self._s(q.get('comment', '')) + \
             self._s(q.get('name', '')) + self._dt(q['on']) + self._s(q.get('operator', '')) + \
-            self._s(q['my_call']) + self._s(q.get('my_grid', '')) + self._s('') + self._s('') + self._s('')
+            self._s(q['my_call']) + self._s(q.get('my_grid', ''))
         self.send(host, port, d)
 
     def logged_adif(self, host, port, adif):
@@ -185,6 +189,7 @@ class Ft8Desk:
         self.wk = dxcc.Worked(base_dir, self.cty)
         self.psk = PskReporter(station.cfg, version)
         self.alerted = {}                       # позывной -> время оповещения о новой стране
+        self.recent_worked = {}                 # позывной -> время последней записи в лог
         self.last_tx_t = 0
         self.loop = None
         self._imp = []                          # приём загружаемого лога по частям
@@ -456,7 +461,15 @@ class Ft8Desk:
         if not mc or not self.tx_enable or not self.auto_seq:
             return
         q = self.qso
-        to_me = [i for i in items if i['text'].split()[:1] == [mc]]
+        now = time.time()
+        guard = float(self.cfg.get('ft_dup_guard', 300))
+
+        def fresh(i):
+            """Do not start a new QSO with a call we have just logged."""
+            call = self._dx_of(i['text'].split())
+            return not (call and now - self.recent_worked.get(call, 0) < guard)
+
+        to_me = [i for i in items if i['text'].split()[:1] == [mc] and fresh(i)]
         if q:
             mine = [i for i in to_me if self._dx_of(i['text'].split()) == q['call']]
             if mine:
@@ -468,7 +481,17 @@ class Ft8Desk:
             def prio(x):
                 t = x['tags']
                 return ('newdxcc' not in t, 'newband' not in t, 'newcall' not in t, abs(x['f'] - self.rx_hz) > 100, -x['snr'])
-            i = sorted(to_me, key=prio)[0]
+            # A trailing 73/RR73/RRR addressed to us is the end of the previous QSO,
+            # not a new CQ reply. Do not start another QSO with it.
+            replies = []
+            for i in to_me:
+                w = i['text'].split()
+                if w and w[-1] in ('73', 'RR73', 'RRR'):
+                    continue
+                replies.append(i)
+            if not replies:
+                return
+            i = sorted(replies, key=prio)[0]
             w = i['text'].split()
             dx = w[1] if len(w) > 1 else ''
             grid = w[2] if len(w) > 2 and re.fullmatch(GRID_RE, w[2]) else ''
@@ -539,6 +562,7 @@ class Ft8Desk:
         if not q or q.get('logged'):
             return
         q['logged'] = True
+        self.recent_worked[q['call']] = time.time()
         dial = (self.st.rig.state.get('freq_a') if self.st.rig else 0) or 0
         rec = {'call': q['call'], 'grid': q.get('grid', ''), 'mode': self.mode,
                'rst_sent': q.get('rst_sent', ''), 'rst_rcvd': q.get('rst_rcvd', ''),

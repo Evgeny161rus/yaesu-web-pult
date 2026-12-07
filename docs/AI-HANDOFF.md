@@ -8,7 +8,7 @@
 - Локальная папка: `C:\Users\bayan\Documents\yaesu-web-pult-release`
 - GitHub: <https://github.com/Evgeny161rus/yaesu-web-pult>
 - Ветка: `main`, изменения — только через PR (main защищён).
-- На момент написания файла `main` — `595fc22` (PR #39–#45 уже в main);
+- На момент написания файла `main` — `c8f7ff1` (PR #39–#49 уже в main);
   после коммита этого файла он станет новее — всегда проверяй
   `git log --oneline -1`.
 - Релизы: `windows-latest`, `pi-latest`; старый тег `latest` — только legacy.
@@ -35,7 +35,7 @@ git log --oneline -1
 
 - Windows Setup: `Yaesu-Web-Pult-Setup.exe`
 - Pi tar: `yaesu-web-pult-pi.tar.gz`
-- Теги обоих релизов указывали на `595fc22` (PR #45). После docs-PR хеш
+- Теги обоих релизов указывали на `c8f7ff1` (PR #49). После docs-PR хеш
   сменится на docs-коммит, код при этом не меняется — сверяй SHA256.
 - CI build (`Build Windows + Raspberry Pi releases`) — success.
 - Локально: `pytest` — **119 passed, 7 skipped** (Linux-only/Hamlib/hardware
@@ -127,6 +127,12 @@ download_count сбрасывается. Для честной статисти�
   показываются API/задержка/потери. На FTX-1 USB-кодеке стабилен MME (40/200 мс),
   DirectSound 20/240, WASAPI/WDM-KS не открываются. На телефоне мастер больше
   не перекрывает водопад; сервер с `auto_connect=true` сам поднимает связь.
+- PR #47: сохранённый `rfWf=false` на телефоне мигрирует в `true`, RF-источник
+  запрашивается даже при устаревшем `wf_scope`, кнопка называется «Включить RF»;
+  PWA-кэш `ftx1-v56-rf`. Проверено: старый `rfWf=false` → RF, кадры обновляются.
+- PR #49: watchdog больше не сбрасывает RF на звук, пока идёт TX (FTX-1 штатно
+  молчит); после TX даёт 6 с. Ошибка ping CAT-2 не убивает поток. Авто-звук:
+  WASAPI → MME → DirectSound, WASAPI в UI — «лучшее качество».
 - Windows Setup реально установлен/удалён на этом ПК; данные ушли в
   `%LOCALAPPDATA%`, Program Files только для чтения; selftest OK; драйверы
   FTDI/CP210x ставятся, лог удаляется при uninstall.

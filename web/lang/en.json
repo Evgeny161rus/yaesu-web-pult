@@ -1575,9 +1575,10 @@
   "settings.audio.hint": "For FTX-1 choose USB Audio Device. Other devices are for external sound cards; a wrong choice can cause delay and distortion.",
   "settings.audio.warn": "A non-USB transceiver device is selected. For FTX-1 use USB Audio Device; otherwise delay and distortion are possible.",
   "settings.audio.live": "Now: {in} → {out}, driver {api}, latency {li}/{lo} ms, losses {ov}/{un}",
-  "settings.audio.api.auto": "Auto — pick a working driver",
+  "settings.audio.api.auto": "Auto (usually MME)",
   "settings.audio.api.mme": "MME — stable, higher latency",
   "settings.audio.api.ds": "DirectSound",
   "settings.audio.api.wasapi": "WASAPI — may not be supported",
-  "settings.audio.api.ks": "WDM-KS — experimental"
+  "settings.audio.api.ks": "WDM-KS — experimental",
+  "wf.src.enable_rf": "Enable RF"
 }

@@ -100,6 +100,9 @@ if (!opts.meterChoice) opts.meterMode = 'bars';
 if ((opts.v | 0) < 2) {           // 1.8: обработка браузера для эфира по умолчанию выключена (портила голос)
   opts.echo = false; opts.ns = false; opts.agc = false; opts.v = 2; store.set('opts', opts);
 }
+if ((opts.v | 0) < 3) {           // 3.2: на мобильном мог остаться выключенным RF-водопад
+  opts.rfWf = true; opts.v = 3; store.set('opts', opts);
+}
 
 // ------------------------------------------------------------------ связь
 function send(o) {
@@ -190,8 +193,8 @@ function connect() {
         C.wfSrc = m.mode === 'rf' ? 'rf' : 'audio';
         if (C.wfSrc !== 'rf') wf.rf = null;
         if (C.wfSrc === 'rf' && m.span) wf.rfSpan = m.span;
-        if (m.reason) { C.wfScope = false; C.wfReason = m.reason; }  // сервер сам переключил на звук
-        else if (C.wfSrc === 'rf') C.wfReason = '';
+        if (C.wfSrc === 'rf') { C.wfScope = true; C.wfReason = ''; }
+        else if (m.reason) { C.wfScope = false; C.wfReason = m.reason; }  // сервер сам переключил на звук
         renderWfMode(); renderWfStatus(); renderSys(); drawOverlay();
         break;
       case 'wf_scope':
@@ -1223,7 +1226,7 @@ function updateSpan(force) {
 // Широкий водопад USB-scope доступен только на «обзорных» вкладках: на digi/FT8/CW
 // нужны звуковые частоты (метки декодеров, полоса), поэтому там остаётся звук.
 const RF_TABS = ['rx', 'tx', 'vfo'];
-const wantRf = () => !!(C.wfScope && opts.rfWf !== false && RF_TABS.includes(C.tab));
+const wantRf = () => !!(opts.rfWf !== false && RF_TABS.includes(C.tab));
 // Переключение источника на сервере. Сервер подтверждает ответом wf_src (или отказом).
 function syncWfSource(force) {
   const want = wantRf() ? 'rf' : 'audio';
@@ -1244,7 +1247,8 @@ function renderWfMode() {
   btn.classList.toggle('hidden', !scoped);
   btn.classList.toggle('on', rf);
   const khz = (wf.rfSpan || 0) / 1000;
-  btn.textContent = rf ? `RF ${khz >= 1000 ? (khz / 1000).toFixed(1) + 'M' : Math.round(khz) + 'k'}` : tr('wf.src.audio','Звук');
+  btn.textContent = rf ? `RF ${khz >= 1000 ? (khz / 1000).toFixed(1) + 'M' : Math.round(khz) + 'k'}`
+    : (C.wfScope ? tr('wf.src.enable_rf', 'Включить RF') : tr('wf.src.audio', 'Звук'));
   btn.title = rf ? tr('app.wf.src.scope','Широкий водопад USB-scope трансивера. Нажмите, чтобы вернуться к звуковому')
     : tr('app.wf.src.audio','Звуковой водопад. Нажмите, чтобы включить широкий USB-scope (вкладки RX/TX/VFO)');
   $('#spanSeg').classList.toggle('hidden', rf);

@@ -52,6 +52,7 @@ from yaesu_detect import probe, MODERN_MODELS  # noqa: E402
 from audio import SR, Decimator, Interpolator, Waterfall  # noqa: E402
 from spectrum import SpectrumFrame, LatestSpectrum  # noqa: E402
 from ft710_scope import PacketFramer, ScopeDecodeError, decode_packet  # noqa: E402
+from ftx1_wf import Ftx1Wf  # noqa: E402
 from webserver import WebServer  # noqa: E402
 from cwdesk import CwDesk  # noqa: E402
 from digidesk import DigiDesk  # noqa: E402
@@ -94,6 +95,9 @@ DEFAULT_CFG = {
     "scope_d2xx": "",
     "scope_serial": "",
     "scope_auto_download": True,
+    "ftx1_wf_port": "",
+    "ftx1_wf_baud": 115200,
+    "ftx1_wf_rate": 2,
     "sdr_driver": "rtlsdr",
     "sdr_device": "",
     "sdr_format": "",
@@ -373,7 +377,8 @@ class Station:
         self.scope_good = 0
         self.scope_dl = None              # background download thread (ftdi libs)
         self.scope_dl_msg = ''
-        self.rf_scope_kind = ''            # '', 'ft4222', 'rtlsdr'
+        self.rf_scope_kind = ''            # '', 'ft4222', 'rtlsdr', 'ftx1'
+        self.ftx1_wf = None               # Ftx1Wf: аппаратный WF-поток FTX-1 (CAT-2)
         self.rtlsdr = None
         self._rtlsdr_center = 0
         self._rtlsdr_retune_task = None
@@ -574,7 +579,9 @@ class Station:
     def scope_live(self):
         if self.scope_state == 'live' and self.scope is not None:
             return True
-        return self.scope_state == 'live' and self.rf_scope_kind == 'rtlsdr' and self.rtlsdr is not None
+        if self.scope_state == 'live' and self.rf_scope_kind == 'rtlsdr' and self.rtlsdr is not None:
+            return True
+        return self.scope_state == 'live' and self.rf_scope_kind == 'ftx1' and self.ftx1_wf is not None
 
     _SCOPE_RADIO_IDS = {'0800', '0761', '0681', '0682'}  # FT-710, FTDX10, FTDX101D/MP
 
@@ -935,21 +942,117 @@ class Station:
             except Exception as e:
                 log.debug("RTL-SDR hotswap watch: %s", e)
 
-    def _start_scope(self):
-        """Open optional RF waterfall source: FT4222 scope or RTL-SDR.
+    # ----- аппаратный водопад FTX-1 (WF Scope Stream, CAT-2)
+    def _ftx1_wf_wanted(self):
+        """Нужен ли WF-источник: явный порт или нативный бэкенд FTX-1."""
+        if self.sim:
+            return False
+        if str(self.cfg.get('ftx1_wf_port') or '').strip():
+            return True
+        return self.rig is not None and not is_hamlib(self.rig)
 
-        ``waterfall_source``: auto|scope|rtlsdr|audio.
+    def _start_ftx1_wf(self):
+        if self.sim:
+            self.scope_state, self.scope_reason = 'off', 'в симуляторе WF недоступен'
+            return False
+        port = str(self.cfg.get('ftx1_wf_port') or '').strip()
+        baud = int(self.cfg.get('ftx1_wf_baud') or 115200)
+        rate = int(self.cfg.get('ftx1_wf_rate') or 2)
+        try:
+            wf = Ftx1Wf(port=port, baud=baud, rate=rate,
+                        cat_port=str(self.cfg.get('cat_port') or ''),
+                        on_frame=lambda c, s, lv: self._wf_thread_call(self._on_ftx1_wf_frame, c, s, lv),
+                        on_status=lambda st, r: self._wf_thread_call(self._on_ftx1_wf_status, st, r))
+        except Exception as e:
+            self.scope_state, self.scope_reason = 'unavailable', str(e).split('\n')[0]
+            return False
+        self.ftx1_wf = wf
+        self.rf_scope_kind = 'ftx1'
+        self.scope_state, self.scope_reason = 'starting', ''
+        self.scope_good = self.scope_bad = 0
+        self.scope_last_good = time.monotonic()
+        wf.start()
+        log.info("FTX-1 WF: запускаю поток (порт %s, %d бод, WF%d)", port or 'авто', baud, rate)
+        return True
+
+    def _wf_thread_call(self, fn, *args):
+        try:
+            self.loop.call_soon_threadsafe(fn, *args)
+        except Exception:
+            pass
+
+    def _on_ftx1_wf_status(self, state, reason):
+        if self.rf_scope_kind != 'ftx1':
+            return
+        if state == 'unavailable':
+            log.warning("FTX-1 WF: %s", reason)
+            self.scope_state, self.scope_reason = 'unavailable', reason or 'FTX-1 WF недоступен'
+            for c in self.clients:
+                if c.wf_source == 'rf':
+                    c.wf_source = 'audio'
+                if c.authed and c.wf:
+                    c.ws.send_json({'t': 'wf_src', 'mode': 'audio',
+                                    'reason': reason or 'FTX-1 WF недоступен'})
+            self.broadcast({'t': 'wf_scope', 'state': 'unavailable',
+                            'reason': reason or 'FTX-1 WF недоступен'})
+
+    def _on_ftx1_wf_frame(self, center_hz, span_hz, levels):
+        if self.rf_scope_kind != 'ftx1' or self.ftx1_wf is None:
+            return
+        n = len(levels)
+        span_hz = int(span_hz)
+        if n < 2 or span_hz <= 0:
+            return
+        self.scope_span = span_hz
+        self.scope_last_good = time.monotonic()
+        if self.scope_state != 'live':
+            self.scope_state, self.scope_reason = 'live', ''
+            log.info("FTX-1 WF: водопад работает: %d точек, обзор %.0f Гц", n, span_hz)
+            self.broadcast({'t': 'wf_scope', 'state': 'live', 'reason': '', 'span': span_hz})
+        # Новый контракт spectrum v1 (для будущих клиентов), старый не трогаем.
+        try:
+            self.spectrum.publish(SpectrumFrame(
+                source='ftx1', domain='rf',
+                first_hz=float(center_hz) - span_hz / 2.0,
+                bin_hz=float(span_hz) / float(n - 1),
+                levels=bytes(levels), unit='relative',
+                level_offset=0.0, level_step=1.0))
+        except Exception as e:
+            log.debug("FTX-1 WF: spectrum publish: %s", e)
+        now = time.monotonic()
+        if now - self.scope_last_sent < 0.04:      # <=25 кадров/с на клиента
+            return
+        self.scope_last_sent = now
+        # WF отдаёт уровни 0..63, а палитра водопада пульта рассчитана на 0..255
+        # (как у RTL-SDR/FT4222). Растягиваем для отображения.
+        scaled = bytes(min(255, v * 4) for v in levels)
+        pkt = b'\x04' + struct.pack('<QIH', int(center_hz), span_hz, n) + scaled
+        for c in self.clients:
+            if c.authed and c.wf and c.wf_source == 'rf':
+                c.ws.send_bin(pkt)
+
+    def _start_scope(self):
+        """Open optional RF waterfall source: FTX-1 WF, FT4222 scope or RTL-SDR.
+
+        ``waterfall_source``: auto|ftx1|scope|rtlsdr|audio.
         Any failure leaves the audio waterfall untouched.
         """
         self._stop_scope('', notify=False)
         mode = str(self.cfg.get('waterfall_source') or 'auto').lower()
-        if mode not in ('auto', 'scope', 'rtlsdr', 'sdr', 'audio'):
+        if mode not in ('auto', 'ftx1', 'scope', 'rtlsdr', 'sdr', 'audio'):
             mode = 'auto'
         if mode == 'sdr':
             mode = 'rtlsdr'
         if mode == 'audio':
             self.scope_state, self.scope_reason = 'off', ''
             return
+        # FTX-1 WF — аппаратный водопад с CAT-2 (патч Scope Stream).
+        # В auto пробуем первым: для FTX-1 это родной источник, шире звука.
+        if mode == 'ftx1' or (mode == 'auto' and self._ftx1_wf_wanted()):
+            if self._start_ftx1_wf():
+                return
+            if mode == 'ftx1':
+                return
         # RTL-SDR is an external receiver and can work even in simulator mode.
         # FT4222 scope needs real Yaesu USB hardware, so keep it off in sim.
         if self.sim and mode in ('auto', 'scope'):
@@ -1078,6 +1181,13 @@ class Station:
                         c.ws.send_bin(pkt)
 
     def _stop_scope(self, reason='', notify=True):
+        # FTX-1 WF
+        wf, self.ftx1_wf = self.ftx1_wf, None
+        if wf is not None:
+            try:
+                wf.stop()
+            except Exception:
+                pass
         # RTL-SDR
         rt = self._rtlsdr_retune_task
         self._rtlsdr_retune_task = None

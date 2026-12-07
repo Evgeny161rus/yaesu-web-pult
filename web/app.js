@@ -835,10 +835,25 @@ function rfRow(row, center, span) {
   wf.rf = { center, span };
   wf.rfSpan = span;
   wf.binHz = span / Math.max(1, row.length - 1);
-  if (prev && (Math.abs(prev.center - center) > Math.max(100, span * 0.005) || Math.abs(prev.span - span) > 100)) {
-    // center/span changed - old rows are misaligned
-    wf.avg = null;
-    if (wf.canvas.width) wf.canvas.getContext('2d').clearRect(0, 0, wf.canvas.width, wf.canvas.height);
+  if (prev) {
+    const cv = wf.canvas, ctx = cv.getContext('2d');
+    if (Math.abs(prev.span - span) > 100) {
+      // Обзор изменился — старые строки уже в другой шкале, их не сдвинуть.
+      wf.avg = null;
+      if (cv.width) ctx.clearRect(0, 0, cv.width, cv.height);
+    } else if (cv.width === row.length && cv.height === wf.rows) {
+      // Перестройка по частоте: сдвигаем историю по горизонтали, чтобы
+      // станции остались на своих абсолютных частотах, а не сбрасывались.
+      const dx = Math.round((prev.center - center) / wf.binHz);
+      if (dx) {
+        const tmp = document.createElement('canvas');
+        tmp.width = cv.width; tmp.height = cv.height;
+        tmp.getContext('2d').drawImage(cv, 0, 0);
+        ctx.clearRect(0, 0, cv.width, cv.height);
+        ctx.drawImage(tmp, dx, 0);
+        wf.avg = null;
+      }
+    }
   }
   paintWfRow(row);
   renderWfMode();
@@ -1074,6 +1089,7 @@ let wfModeKey = '';
 function renderWfMode() {
   const btn = $('#wfSrc'); if (!btn) return;
   const rf = rfView(), scoped = !!C.wfScope;
+  wf.canvas.classList.toggle('rf-smooth', rf);   // RF: сглаживание, звук/FT8: чёткие пиксели
   const key = `${scoped}|${rf}|${C.wfSrc}|${wf.rfSpan || 0}|${C.tab}|${S.mode}`;
   if (key === wfModeKey) return;
   wfModeKey = key;

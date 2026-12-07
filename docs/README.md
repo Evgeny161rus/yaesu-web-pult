@@ -20,6 +20,7 @@
 - [WEBSOCKET_PROTOCOL.md](WEBSOCKET_PROTOCOL.md) — протокол WebSocket
 - [BUILD_INSTRUCTIONS.md](BUILD_INSTRUCTIONS.md) — сборка и релиз
 - [CROSS_PLATFORM_COMPATIBILITY.md](CROSS_PLATFORM_COMPATIBILITY.md) — совместимость платформ
+- [TEST-WINDOWS-2026-12-07.md](TEST-WINDOWS-2026-12-07.md) — полный прогон Windows-релиза с FTX-1
 - [RASPBERRY-PI-HEADLESS.md](../deploy/rpi/RASPBERRY-PI-HEADLESS.md) — установка на Raspberry Pi (headless)
 
 ## Дизайн и планы

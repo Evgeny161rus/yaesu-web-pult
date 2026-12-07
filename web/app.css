@@ -882,6 +882,7 @@ body.mode-screen .side-nav { bottom: 0; }
   }
   .side-nav button { flex: 1; flex-direction: column; justify-content: center; gap: 1px; padding: 4px 2px; font-size: 10px; }
   .side-nav .ico { font-size: 16px; width: auto; }
+  .side-nav .lbl { display: block; }
   body.mode-screen { padding-bottom: 64px; }
   body.mode-screen .side-nav { bottom: 0; }
   .settings-dialog { width: 100vw; height: 100vh; border-radius: 0; }

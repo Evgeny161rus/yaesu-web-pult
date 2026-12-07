@@ -892,3 +892,16 @@ body.mode-screen .side-nav { bottom: 0; }
   .settings-fields .opts { grid-template-columns: minmax(0, 1fr); }
   .log-screen { padding: 4px 0 8px; }
 }
+
+/* ===== сворачивание рейса до иконок ===== */
+.side-nav { transition: width .15s ease; }
+body { transition: padding-left .15s ease; }
+.side-nav .nav-toggle { display: none; margin-top: auto; justify-content: center; padding: 8px; }
+.side-nav .nav-toggle .lbl { font-size: 11px; opacity: .8; }
+@media (min-width: 1180px) {
+  .side-nav .nav-toggle { display: flex; }
+  body.nav-collapsed { padding-left: 72px; }
+  body.nav-collapsed .side-nav { width: 72px; }
+  body.nav-collapsed .side-nav button { justify-content: center; padding: 10px 4px; }
+  body.nav-collapsed .side-nav .lbl { display: none; }
+}

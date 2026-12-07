@@ -1388,7 +1388,7 @@ $('#btnRadio').onclick = () => exitOp();
 function updateNav(name) {
   const nav = $('#sideNav');
   if (!nav) return;
-  nav.querySelectorAll('button').forEach(b => {
+  nav.querySelectorAll('button[data-ws]').forEach(b => {
     const on = b.dataset.ws === name;
     b.classList.toggle('on', on);
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -1410,7 +1410,23 @@ window.setWorkspace = setWorkspace;
 (function setupSideNav() {
   const nav = $('#sideNav');
   if (!nav) return;
-  nav.querySelectorAll('button').forEach(b => b.onclick = () => setWorkspace(b.dataset.ws));
+  nav.querySelectorAll('button[data-ws]').forEach(b => b.onclick = () => setWorkspace(b.dataset.ws));
+  const toggle = $('#navToggle');
+  const applyNav = collapsed => {
+    document.body.classList.toggle('nav-collapsed', !!collapsed);
+    if (toggle) {
+      toggle.title = collapsed ? 'Развернуть меню' : 'Свернуть меню';
+      const ico = $('#navToggleIco');
+      if (ico) ico.textContent = collapsed ? '»' : '«';
+    }
+    requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+  };
+  applyNav(!!store.get('navCollapsed', false));
+  if (toggle) toggle.onclick = () => {
+    const collapsed = !document.body.classList.contains('nav-collapsed');
+    store.set('navCollapsed', collapsed);
+    applyNav(collapsed);
+  };
   const saved = store.get('ws', 'radio');
   if (saved && saved !== 'radio' && saved !== 'settings') {
     // после инициализации: восстановить последний рабочий раздел

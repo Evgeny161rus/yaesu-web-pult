@@ -1089,6 +1089,7 @@ let wfModeKey = '';
 function renderWfMode() {
   const btn = $('#wfSrc'); if (!btn) return;
   const rf = rfView(), scoped = !!C.wfScope;
+  wf.canvas.classList.toggle('rf-smooth', rf);   // RF: сглаживание, звук/FT8: чёткие пиксели
   const key = `${scoped}|${rf}|${C.wfSrc}|${wf.rfSpan || 0}|${C.tab}|${S.mode}`;
   if (key === wfModeKey) return;
   wfModeKey = key;

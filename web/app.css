@@ -789,6 +789,9 @@ body.mode-screen[data-op="digi"] .tabs-panel > .tab.on { display: flex; flex-dir
 body.mode-screen[data-op="digi"] .tabs-panel > .tab.on > div[id^="dg"] { display: flex; flex-direction: column; min-height: 0; flex: 1; }
 body.mode-screen[data-op="digi"] .tabs-panel > .tab.on .dg-screen { flex: 1 1 auto; max-height: none; min-height: 90px; }
 body.mode-screen[data-op="digi"] .tabs-panel > .tab.on .cw-tx { flex: none; }
+/* RTTY: убираем лишнюю высоту, чтобы панель не прокручивалась на 1366×768 и 1280×720 */
+body.mode-screen[data-op="digi"] #dgRtty .cw-screen { min-height: 76px; }
+body.mode-screen[data-op="digi"] #dgRtty .cw-tx { margin-top: 6px; gap: 6px; }
 
 @media (max-width: 900px) {
   body.mode-screen .display { grid-template-columns: minmax(0, 1fr); gap: 6px; }

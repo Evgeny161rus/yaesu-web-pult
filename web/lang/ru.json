@@ -1561,5 +1561,8 @@
   "settings.clients.tx": "передача",
   "settings.network.urls": "Вход: ",
   "settings.network.lan.short": "сеть",
-  "settings.hamlib.error": "Не удалось получить список моделей. Проверьте путь к rigctld."
+  "settings.hamlib.error": "Не удалось получить список моделей. Проверьте путь к rigctld.",
+  "rt.rev.tx": "Реверс TX",
+  "rt.rev.title": "Инвертировать mark/space при передаче RTTY. Включайте, если корреспондент не читает.",
+  "rt.send.title": "Передать RTTY (Ctrl+Enter). AFSK через USB, трансивер в DATA-L/U; если не читают — включите «Реверс TX»."
 }

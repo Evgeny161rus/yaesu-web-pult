@@ -175,9 +175,10 @@ function applyDetectIfEmpty(d) {
 
 function opt(v, t, sel) { return `<option value="${esc(v)}"${sel ? ' selected' : ''}>${esc(t)}</option>`; }
 function fillDevices() {
-  const portOpts = (cur, prefer) => {
+  const portOpts = (cur, prefer, auto = false) => {
     let h = '';
-    if (!ports.length) h += opt('', (window.tr?tr('panel.port.none','— COM-порты не найдены —'):'— COM-порты не найдены —'), !cur);
+    if (auto) h += opt('', window.tr ? tr('common.auto', 'Авто') : 'Авто', !cur);
+    else if (!ports.length) h += opt('', (window.tr?tr('panel.port.none','— COM-порты не найдены —'):'— COM-порты не найдены —'), !cur);
     else if (!cur) h += opt('', (window.tr?tr('panel.port.select','— выберите —'):'— выберите —'), true);
     for (const p of ports) {
       const star = p.kind === prefer ? '★ ' : '';
@@ -189,7 +190,7 @@ function fillDevices() {
   $('#cat_port').innerHTML = portOpts(cfg.cat_port, 'enhanced');
   $('#ptt_port').innerHTML = portOpts(cfg.ptt_port, 'standard');
   $('#cw_port').innerHTML = portOpts(cfg.cw_port, 'standard');
-  $('#ftx1_wf_port').innerHTML = portOpts(cfg.ftx1_wf_port, 'standard');
+  $('#ftx1_wf_port').innerHTML = portOpts(cfg.ftx1_wf_port, 'standard', true);
   fillAudio();
 }
 // Звук: одна звуковая карта трансивера (вход + выход), драйвер — отдельно (по умолчанию авто).
@@ -262,7 +263,7 @@ function collect() {
     cw_method: $('#cw_method').value, cw_port: $('#cw_port').value,
     waterfall_source: $('#waterfall_source').value || 'auto',
     ftx1_wf_port: $('#ftx1_wf_port').value || '',
-    ftx1_wf_baud: 115200,
+    ftx1_wf_baud: Number(cfg.ftx1_wf_baud) || 115200,
     ftx1_wf_rate: +$('#ftx1_wf_rate').value || 2,
     scope_libft4222: $('#scope_libft4222').value.trim(),
     scope_d2xx: $('#scope_d2xx').value.trim(),

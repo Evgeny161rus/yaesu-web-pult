@@ -978,7 +978,7 @@ function wfRow(row, binHz) {
 function rfRow(row, center, span) {
   if (C.wfSrc !== 'rf' || !row.length) return;
   const prev = wf.rf;
-  wf.rf = { center, span };
+  wf.rf = { center, span, historyCenter: center };
   wf.rfSpan = span;
   wf.binHz = span / Math.max(1, row.length - 1);
   if (prev) {
@@ -990,7 +990,8 @@ function rfRow(row, center, span) {
     } else if (cv.width === row.length && cv.height === wf.rows) {
       // Перестройка по частоте: сдвигаем историю по горизонтали, чтобы
       // станции остались на своих абсолютных частотах, а не сбрасывались.
-      const dx = Math.round((prev.center - center) / wf.binHz);
+      const dx = Math.round((prev.historyCenter - center) / wf.binHz);
+      wf.rf.historyCenter = prev.historyCenter - dx * wf.binHz;
       if (dx) {
         const tmp = document.createElement('canvas');
         tmp.width = cv.width; tmp.height = cv.height;

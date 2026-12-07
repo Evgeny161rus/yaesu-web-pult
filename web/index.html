@@ -47,6 +47,7 @@
     <button id="btnCw" data-op="cw" aria-pressed="false" data-i18n="mode.cw" data-i18n-title="mode.cw.title">CW</button>
   </div>
   <div class="top-actions">
+    <span id="txChip" class="tx-chip hidden" role="status" aria-live="polite"><span class="tx-led" aria-hidden="true"></span><b id="txChipLabel">TX</b><span id="txChipTime" class="mono"></span></span>
     <button id="btnAudio" data-i18n-dynamic class="btn chip" title="Звук приёмника на этом устройстве" data-i18n="top.audio" data-i18n-title="top.audio.title">🔇 Звук</button>
     <button id="btnRec" class="btn chip rec" title="Записать связь (приём и передачу) в файл на ПК с сервером" data-i18n="top.rec" data-i18n-title="top.rec.title">⏺ Запись</button>
     <label class="vol" title="Громкость на этом устройстве" data-i18n-title="top.vol.title"><input id="volume" type="range" min="0" max="200" value="100"></label>
@@ -57,6 +58,13 @@
     <button id="btnFull" class="btn chip icon" title="Во весь экран" data-i18n="top.full" data-i18n-title="top.full.title">⛶</button>
   </div>
 </header>
+
+<div id="sysBanner" class="sys-banner hidden" role="status" aria-live="polite">
+  <span class="sb-ico" id="sysIco" aria-hidden="true">⚠</span>
+  <div class="sb-body"><b id="sysTitle"></b><span id="sysDetail"></span></div>
+  <button type="button" class="btn small hidden" id="sysAction"></button>
+  <button type="button" class="btn chip icon sb-close hidden" id="sysClose" title="Скрыть" data-i18n-title="sys.dismiss">✕</button>
+</div>
 
 <main class="layout">
   <div class="col-left" id="colLeft">
@@ -819,6 +827,7 @@
               </select></label>
             </div>
           </div>
+          <p id="wfLiveStatus" class="muted small wf-live-status"></p>
           <p class="muted small" data-i18n="settings.wf.hint">На FTX-1: CAT-2 RATE = 115200. Без кастомной прошивки выберите «Звук» — водопад будет звуковым. Пол и контраст — на панели водопада.</p>
           <p><a class="btn" href="panel.html" target="_blank" rel="noopener" data-i18n="settings.advanced.sdr">Расширенные (SDR/FTDI)</a></p>
         </section>

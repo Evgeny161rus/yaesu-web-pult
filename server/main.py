@@ -1274,7 +1274,8 @@ class Station:
     def _broadcast_hello_state(self):
         if self.rig:
             self.broadcast({'t': 'state', 's': self.rig.state, 'full': True})
-        self.broadcast({'t': 'audio_status', 'err': self.audio_err})
+        self.broadcast({'t': 'audio_status', 'err': self.audio_err,
+                        'err_key': 'audio.open_failed' if self.audio_err else ''})
 
     def broadcast(self, obj):
         for c in self.clients:
@@ -1609,14 +1610,17 @@ class Station:
                 c.rate = m.get('rate') if m.get('rate') in (8000, 16000, 48000) else 16000
                 c.ws.send_json({'t': 'hello_ok', 'local': c.local, 'version': VERSION,
                                 'backend': self.rig.state.get('backend') if self.rig else 'native',
-                                'audio_err': self.audio_err, 'ctcss': CTCSS, 'running': self.running,
+                                'audio_err': self.audio_err,
+                                'audio_err_key': 'audio.open_failed' if self.audio_err else '',
+                                'ctcss': CTCSS, 'running': self.running,
                                 'max_tx': self.cfg['max_tx_seconds'], 'ptt_method': self.cfg['ptt_method'],
                                 'wf_scope': self.scope_live(), 'wf_scope_reason': self.scope_reason})
                 c.ws.send_json({'t': 'state', 's': (getattr(self.rig, 'state', None) or {'connected': False}), 'full': True})
                 if self.rig:
                     self.rig.refresh()                     # свежие значения из трансивера, а не из памяти
                 c.ws.send_json({'t': 'audio_status',
-                                'err': self.audio_err if self.running else 'Связь с трансивером остановлена'})
+                                'err': self.audio_err if self.running else 'Связь с трансивером остановлена',
+                                'err_key': ('audio.open_failed' if self.audio_err else '') if self.running else 'note.radio_stopped'})
                 if self.wf.bandwidth:
                     c.ws.send_json({'t': 'bw', 'hz': self.wf.bandwidth})
                 if not self.running:

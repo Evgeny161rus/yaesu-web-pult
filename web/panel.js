@@ -240,7 +240,14 @@ function audioHint(st) {
   if ((din && !isCodec(din)) || (dout && !isCodec(dout)))
     t = (window.tr?tr('panel.audio.hint.notusb','⚠ Выбрано не USB-устройство трансивера.'):'⚠ Выбрано не USB-устройство трансивера.');
   else if (!audio.some(x => isCodec(x.name))) t = (window.tr?tr('panel.audio.hint.nousb','⚠ USB-звук трансивера не виден: проверьте кабель и нажмите ↻.'):'⚠ USB-звук трансивера не виден: проверьте кабель и нажмите ↻.');
-  else if (st && st.audio_api_used) t = (window.tr?tr('panel.audio.hint.used','Сейчас звук идёт через '):'Сейчас звук идёт через ') + st.audio_api_used.replace('Windows ', '') + '.';
+  else if (st && st.audio_api_used) {
+    const api = st.audio_api_used.replace('Windows ', '');
+    const lat = (st.audio_latency_in || st.audio_latency_out)
+      ? ` ${st.audio_latency_in || 0}/${st.audio_latency_out || 0} мс` : '';
+    const loss = (st.audio_overflows || st.audio_underflows)
+      ? `, потери ${st.audio_overflows || 0}/${st.audio_underflows || 0}` : '';
+    t = (window.tr?tr('panel.audio.hint.used','Сейчас звук идёт через '):'Сейчас звук идёт через ') + api + lat + loss + '.';
+  }
   $('#audioHint').textContent = t;
 }
 $('#audio_in_dev').addEventListener('change', () => audioHint());

@@ -1399,6 +1399,10 @@ class Station:
             'audio_ok': self.running and not self.audio_err, 'audio_err': self.audio_err,
             'audio_names': list(getattr(self.audio, 'names', ('', ''))) if self.audio else ['', ''],
             'audio_api_used': getattr(self.audio, 'api_used', '') if self.audio else '',
+            'audio_latency_in': round(float(getattr(self.audio, 'latency_in', 0) or 0), 1) if self.audio else 0,
+            'audio_latency_out': round(float(getattr(self.audio, 'latency_out', 0) or 0), 1) if self.audio else 0,
+            'audio_overflows': int(getattr(self.audio, 'overflows', 0) or 0) if self.audio else 0,
+            'audio_underflows': int(getattr(self.audio, 'underflows', 0) or 0) if self.audio else 0,
             'error': self.last_error or st.get('backend_error', ''),
             'clients': [{'name': c.name, 'local': c.local, 'audio': c.audio, 'tx': c is self.ptt_owner}
                         for c in self.clients if c.authed and not c.admin],

@@ -369,14 +369,15 @@ function renderTxChip() {
   const chip = $('#txChip');
   if (!chip) return;
   const tx = !!(S.tx || (C.pttPressed && C.txOwner));
-  const busy = !tx && !!C.pttBusy;
-  const sec = tx && C.txStart ? Math.floor((performance.now() - C.txStart) / 1000) : null;
-  const key = `${tx}|${busy}|${sec}|${I18N.getLang()}`;
+  const busy = !!C.pttBusy && !C.txOwner;
+  const show = tx || busy;
+  const sec = tx && !busy && C.txStart ? Math.floor((performance.now() - C.txStart) / 1000) : null;
+  const key = `${show}|${busy}|${sec}|${I18N.getLang()}`;
   if (key === txChipKey) return;
   txChipKey = key;
-  chip.classList.toggle('hidden', !tx && !busy);
+  chip.classList.toggle('hidden', !show);
   chip.classList.toggle('busy', busy);
-  document.body.classList.toggle('tx-global', tx || busy);
+  document.body.classList.toggle('tx-global', show);
   $('#txChipLabel').textContent = busy ? tr('sys.tx.busy', 'TX занят') : 'TX';
   $('#txChipTime').textContent = sec != null ? sec + tr('sys.tx.s', ' с') : '';
 }

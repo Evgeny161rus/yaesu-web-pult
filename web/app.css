@@ -854,6 +854,11 @@ body.mode-screen .side-nav { bottom: 0; }
 .settings-fields .opts > h4, .settings-fields .opts > .row, .settings-fields .opts > details,
 .settings-fields .opts > .btn-row, .settings-fields .opts > p { grid-column: 1 / -1; }
 .settings-fields .ft-cfg-grid { margin-top: 0; }
+.settings-body .opts label, .settings-fields .opts label { min-width: 0; }
+.settings-body .opts select, .settings-body .opts input,
+.settings-fields .opts select, .settings-fields .opts input { width: 100%; max-width: 100%; min-width: 0; }
+.settings-body .opts label.chk, .settings-fields .opts label.chk { display: flex; align-items: center; gap: 8px; }
+.settings-body .opts label.chk input, .settings-fields .opts label.chk input { width: auto; }
 
 /* ===== Журнал ===== */
 .log-screen { padding: 4px 2px 12px; display: grid; gap: 10px; }

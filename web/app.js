@@ -86,6 +86,8 @@ const C = {                         // состояние клиента
   wfScope: false,                        // сервер умеет широкий USB-scope
   span: 4000, bw: 0,                      // действующий обзор и измеренная полоса звука трансивера
 };
+const ADMIN = { cfg: null, ports: [], audio: [], loaded: false };
+const escHtml = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const opts = Object.assign({ echo: false, ns: false, agc: false, muteTx: true, pttMode: 'hold', space: true, palette: 'classic', micGain: 100, micId: '',
   sqMode: 'radio', sqThr: -60, tail: 500, scale: 'auto', hotkeys: true, rfWf: true,
   meterMode: 'bars', meterSize: 'compact', meterReadouts: true, meterTx: 'po' }, store.get('opts', {}));
@@ -195,6 +197,27 @@ function connect() {
       case 'raw': catLine(m.line); break;
       case 'menu_list': buildMenu(m.items); break;
       case 'menu_val': setMenuVal(m.ex, m.v); break;
+      case 'admin_init':
+        ADMIN.cfg = m.cfg || null;
+        ADMIN.ports = m.ports || [];
+        ADMIN.audio = m.audio || [];
+        ADMIN.loaded = !!m.cfg;
+        fillServerFields();
+        break;
+      case 'admin_saved':
+        ADMIN.cfg = m.cfg || ADMIN.cfg;
+        fillServerFields();
+        toast('Настройки сохранены');
+        if (m.port_change) note('Порты изменены — откройте пульт по новому адресу');
+        break;
+      case 'admin_devices':
+        ADMIN.ports = m.ports || [];
+        ADMIN.audio = m.audio || [];
+        fillServerFields();
+        break;
+      case 'admin_denied':
+        note('Настройки сервера недоступны. Откройте пульт на ПК с трансивером или войдите по паролю.');
+        break;
       default:
         if (m.t?.startsWith('dx_')) { window.dxDesk?.on(m); break; }
         if (m.t && m.t.startsWith('cw_')) cwDesk.on(m);
@@ -1395,6 +1418,90 @@ window.setWorkspace = setWorkspace;
   }
 })();
 
+// ------------------------------------------------------------------ серверные настройки в группах
+function fillPortSelect(id, cur, prefer, auto) {
+  const sel = document.getElementById(id);
+  if (!sel) return;
+  let h = auto ? '<option value="">Авто</option>' : '<option value="">— выберите —</option>';
+  for (const p of ADMIN.ports) {
+    const star = p.kind === prefer ? '★ ' : '';
+    h += `<option value="${escHtml(p.device)}">${star}${escHtml(p.device)} — ${escHtml(p.desc || '')}</option>`;
+  }
+  if (cur && !ADMIN.ports.some(p => p.device === cur)) h += `<option value="${escHtml(cur)}">${escHtml(cur)}</option>`;
+  sel.innerHTML = h;
+  sel.value = cur || '';
+}
+function fillAudioSelect(id, cur, dir) {
+  const sel = document.getElementById(id);
+  if (!sel) return;
+  let h = '<option value="">Авто</option>';
+  const seen = new Set();
+  for (const d of ADMIN.audio) {
+    if (dir === 'in' && !(d.in > 0)) continue;
+    if (dir === 'out' && !(d.out > 0)) continue;
+    if (seen.has(d.name)) continue;
+    seen.add(d.name);
+    h += `<option value="${escHtml(d.name)}">${escHtml(d.name)}${d.api ? ' (' + escHtml(d.api) + ')' : ''}</option>`;
+  }
+  if (cur && !seen.has(cur)) h += `<option value="${escHtml(cur)}">${escHtml(cur)}</option>`;
+  sel.innerHTML = h;
+  sel.value = cur || '';
+}
+function fillServerFields() {
+  const c = ADMIN.cfg;
+  if (!c) return;
+  const set = (id, v) => { const el = document.getElementById(id); if (el && document.activeElement !== el) el.value = (v ?? ''); };
+  const chk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = !!v; };
+  set('srv_radio_backend', c.radio_backend || 'native');
+  set('srv_cat_baud', String(c.cat_baud || 38400));
+  set('srv_ptt_method', c.ptt_method || 'TX1');
+  chk('srv_simulate', c.simulate);
+  set('srv_audio_api', c.audio_api || '');
+  set('srv_wf_source', c.waterfall_source || 'auto');
+  set('srv_ftx1_wf_rate', String(c.ftx1_wf_rate || 2));
+  set('srv_ftx1_wf_baud', String(c.ftx1_wf_baud || 115200));
+  set('srv_http_port', c.http_port || 8080);
+  set('srv_https_port', c.https_port || 8443);
+  chk('srv_http_lan', c.http_lan);
+  set('srv_password', c.password || '');
+  fillPortSelect('srv_cat_port', c.cat_port || '', 'enhanced', false);
+  fillPortSelect('srv_ptt_port', c.ptt_port || '', 'standard', false);
+  fillPortSelect('srv_ftx1_wf_port', c.ftx1_wf_port || '', 'standard', true);
+  fillAudioSelect('srv_audio_in', c.audio_in_name || '', 'in');
+  fillAudioSelect('srv_audio_out', c.audio_out_name || '', 'out');
+  // профиль станции из config.json, если поля ещё пусты
+  const st = { opCall: 'my_call', opName: 'my_name', opQth: 'my_qth', opExtra: 'my_extra' };
+  for (const [id, k] of Object.entries(st)) {
+    const el = document.getElementById(id);
+    if (el && !el.value && c[k] && document.activeElement !== el) el.value = c[k];
+  }
+  const oc = document.getElementById('opCall'), fc = document.getElementById('ftCall');
+  if (oc && fc && oc.value && !fc.value) { fc.value = oc.value; fc.dispatchEvent(new Event('change')); }
+}
+function saveServerFields() {
+  const v = id => { const el = document.getElementById(id); return el ? el.value : ''; };
+  const b = id => { const el = document.getElementById(id); return el ? !!el.checked : false; };
+  send({ t: 'admin_save', cfg: {
+    radio_backend: v('srv_radio_backend'),
+    cat_port: v('srv_cat_port'),
+    cat_baud: +v('srv_cat_baud') || 38400,
+    ptt_method: v('srv_ptt_method'),
+    ptt_port: v('srv_ptt_port'),
+    simulate: b('srv_simulate'),
+    audio_in_name: v('srv_audio_in'),
+    audio_out_name: v('srv_audio_out'),
+    audio_api: v('srv_audio_api'),
+    waterfall_source: v('srv_wf_source'),
+    ftx1_wf_port: v('srv_ftx1_wf_port'),
+    ftx1_wf_rate: +v('srv_ftx1_wf_rate') || 2,
+    ftx1_wf_baud: +v('srv_ftx1_wf_baud') || 115200,
+    http_port: +v('srv_http_port') || 8080,
+    https_port: +v('srv_https_port') || 8443,
+    http_lan: b('srv_http_lan'),
+    password: v('srv_password'),
+  } });
+}
+
 // ------------------------------------------------------------------ настройки: группы
 (function setupSettings() {
   const tab = $('#tab-opts'), modal = $('#settingsModal');
@@ -1471,6 +1578,21 @@ window.setWorkspace = setWorkspace;
     });
   }
 
+  // 6b. Серверные поля и профиль станции
+  const serverIds = ['srv_radio_backend', 'srv_cat_port', 'srv_cat_baud', 'srv_ptt_method', 'srv_ptt_port', 'srv_simulate',
+    'srv_audio_in', 'srv_audio_out', 'srv_audio_api', 'srv_wf_source', 'srv_ftx1_wf_port', 'srv_ftx1_wf_rate', 'srv_ftx1_wf_baud',
+    'srv_http_port', 'srv_https_port', 'srv_http_lan', 'srv_password'];
+  for (const id of serverIds) {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('change', saveServerFields);
+  }
+  for (const id of ['opCall', 'opName', 'opQth', 'opExtra']) {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('change', () => send({ t: 'admin_save', cfg: {
+      my_call: $('#opCall').value, my_name: $('#opName').value,
+      my_qth: $('#opQth').value, my_extra: $('#opExtra').value } }));
+  }
+
   // 7. Группы
   const showGroup = name => {
     if (nav) nav.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.sgroup === name));
@@ -1483,6 +1605,7 @@ window.setWorkspace = setWorkspace;
     prevNav = document.body.dataset.op || 'radio';
     modal.classList.remove('hidden');
     showGroup('station');
+    if (!ADMIN.loaded) send({ t: 'admin_hello' });
     if (window.updateNav) window.updateNav('settings');
   };
   const close = () => {

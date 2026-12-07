@@ -1571,9 +1571,10 @@
   "settings.audio.hint": "Для FTX-1 выбирайте USB Audio Device. Остальные устройства — для внешних звуковых карт; при неверном выборе возможны задержки и искажения.",
   "settings.audio.warn": "Выбрано не USB-устройство трансивера. Для FTX-1 используйте USB Audio Device; иначе возможны задержки и искажения.",
   "settings.audio.live": "Сейчас: {in} → {out}, драйвер {api}, задержка {li}/{lo} мс, потери {ov}/{un}",
-  "settings.audio.api.auto": "Авто — подобрать рабочий",
+  "settings.audio.api.auto": "Авто (обычно MME)",
   "settings.audio.api.mme": "MME — стабильно, выше задержка",
   "settings.audio.api.ds": "DirectSound",
   "settings.audio.api.wasapi": "WASAPI — может не поддерживаться",
-  "settings.audio.api.ks": "WDM-KS — экспериментально"
+  "settings.audio.api.ks": "WDM-KS — экспериментально",
+  "wf.src.enable_rf": "Включить RF"
 }

@@ -789,9 +789,21 @@
               </select></label>
               <label><span data-i18n="settings.radio.pttport">Порт для RTS/DTR</span><select id="srv_ptt_port"></select></label>
               <label class="chk"><input type="checkbox" id="srv_simulate"> <span data-i18n="settings.radio.sim">Режим симулятора</span></label>
+              <label><span data-i18n="settings.radio.maxtx">Максимальная передача, с</span><input id="srv_max_tx" type="number" min="10" max="1800" step="10"></label>
             </div>
           </div>
-          <p class="muted small" data-i18n="settings.radio.hamlib">Для Hamlib модель и путь задаются в панели сервера.</p>
+          <div id="srvHamlibFields" class="hamlib-fields hidden">
+            <div class="opts">
+              <label><span data-i18n="settings.hamlib.path">Путь к rigctld</span><input id="srv_hamlib_path" class="text" placeholder="rigctld" autocomplete="off"></label>
+              <label><span data-i18n="settings.hamlib.model">Модель Hamlib</span><select id="srv_hamlib_model"></select></label>
+            </div>
+            <details class="settings-details">
+              <summary data-i18n="settings.hamlib.extra.summary">Дополнительные параметры Hamlib</summary>
+              <label><span data-i18n="settings.hamlib.extra">Параметры rigctld</span><input id="srv_hamlib_extra" class="text" placeholder="напр. -C civaddr=0x94" autocomplete="off"></label>
+            </details>
+            <p><button class="btn small" type="button" id="srvHamlibReload" data-i18n="settings.hamlib.reload">Обновить список моделей</button> <span id="srvHamlibHint" class="muted small"></span></p>
+          </div>
+          <p class="muted small" data-i18n="settings.radio.hamlib">Для Hamlib выберите модель и путь к rigctld. Остальные параметры — в расширенной панели сервера.</p>
           <p><a class="btn" href="panel.html" target="_blank" rel="noopener" data-i18n="settings.advanced">Расширенные настройки</a></p>
         </section>
         <section class="settings-group" data-sgroup="audio">
@@ -846,6 +858,9 @@
               <label><span data-i18n="settings.network.password">Пароль для входа по сети</span><input id="srv_password" type="password" autocomplete="new-password"></label>
             </div>
           </div>
+          <div class="settings-subhead"><span data-i18n="settings.clients">Подключённые пульты</span><b id="srvClientsCount" class="muted small"></b></div>
+          <div id="srvClients" class="clients-list"><span class="muted small" data-i18n="settings.clients.empty">Пока никого</span></div>
+          <p id="srvUrls" class="muted small mono"></p>
           <p class="muted small" data-i18n="settings.network.hint">После смены портов откройте пульт по новому адресу. Для удалённого доступа нужен пароль.</p>
           <p><a class="btn" href="panel.html" target="_blank" rel="noopener" data-i18n="settings.advanced">Расширенные настройки</a></p>
         </section>

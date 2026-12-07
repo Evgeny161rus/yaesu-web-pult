@@ -963,3 +963,14 @@ body { transition: padding-left .15s ease; }
   .wizard-dialog { width: 100vw; height: 100vh; max-height: none; border-radius: 0; }
   .wizard-foot { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
 }
+
+/* ===== Hamlib и клиенты в настройках ===== */
+.hamlib-fields { margin-top: 10px; }
+.hamlib-fields .opts { max-width: none; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; align-items: start; }
+.settings-details { margin: 8px 0; }
+.settings-details summary { cursor: pointer; color: var(--muted); font: 600 12px var(--mono); }
+.settings-details label { display: grid; gap: 4px; margin-top: 8px; }
+.settings-subhead { display: flex; align-items: center; gap: 8px; margin: 14px 0 6px; font: 600 13px var(--mono); }
+.clients-list { display: grid; gap: 4px; margin-bottom: 8px; }
+.clients-list .cl { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 900px) { .hamlib-fields .opts { grid-template-columns: minmax(0, 1fr); } }

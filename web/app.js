@@ -89,7 +89,7 @@ const C = {                         // состояние клиента
   audioErr: '', audioErrKey: '',         // последняя ошибка звука и её ключ
   span: 4000, bw: 0,                      // действующий обзор и измеренная полоса звука трансивера
 };
-const ADMIN = { cfg: null, ports: [], audio: [], loaded: false };
+const ADMIN = { cfg: null, ports: [], audio: [], loaded: false, hamlib: [], hamlibError: '', hamlibReq: false, hamlibLoaded: false, status: null, urls: [] };
 const escHtml = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const opts = Object.assign({ echo: false, ns: false, agc: false, muteTx: true, pttMode: 'hold', space: true, palette: 'classic', micGain: 100, micId: '',
   sqMode: 'radio', sqThr: -60, tail: 500, scale: 'auto', hotkeys: true, rfWf: true,
@@ -208,9 +208,22 @@ function connect() {
         ADMIN.cfg = m.cfg || null;
         ADMIN.ports = m.ports || [];
         ADMIN.audio = m.audio || [];
+        ADMIN.urls = m.urls || [];
         ADMIN.loaded = !!m.cfg;
         fillServerFields();
+        renderUrls();
         if (window.wizardOnAdminInit) window.wizardOnAdminInit();
+        break;
+      case 'admin_status':
+        ADMIN.status = m.s || null;
+        renderClients();
+        break;
+      case 'hamlib_models':
+        ADMIN.hamlib = m.models || [];
+        ADMIN.hamlibError = m.error || '';
+        ADMIN.hamlibReq = false;
+        ADMIN.hamlibLoaded = true;
+        renderHamlibModels();
         break;
       case 'admin_saved':
         ADMIN.cfg = m.cfg || ADMIN.cfg;
@@ -221,7 +234,9 @@ function connect() {
       case 'admin_devices':
         ADMIN.ports = m.ports || [];
         ADMIN.audio = m.audio || [];
+        ADMIN.urls = m.urls || ADMIN.urls;
         fillServerFields();
+        renderUrls();
         break;
       case 'admin_denied':
         note(tr('settings.denied', 'Настройки сервера недоступны. Откройте пульт на ПК с трансивером или войдите по паролю.'));
@@ -1543,6 +1558,9 @@ window.setWorkspace = setWorkspace;
     updatePtt();
     setWfMsg(C.audioErr, C.audioErrKey);
     renderWfStatus();
+    renderHamlibModels();
+    renderClients();
+    renderUrls();
     window.wizardOnLang?.();
   });
   const saved = store.get('ws', 'radio');
@@ -1594,10 +1612,14 @@ function fillServerFields() {
   set('srv_wf_source', c.waterfall_source || 'auto');
   set('srv_ftx1_wf_rate', String(c.ftx1_wf_rate || 2));
   set('srv_ftx1_wf_baud', String(c.ftx1_wf_baud || 115200));
+  set('srv_max_tx', c.max_tx_seconds || 180);
+  set('srv_hamlib_path', c.hamlib_path || 'rigctld');
+  set('srv_hamlib_extra', c.hamlib_extra || '');
   set('srv_http_port', c.http_port || 8080);
   set('srv_https_port', c.https_port || 8443);
   chk('srv_http_lan', c.http_lan);
   set('srv_password', c.password || '');
+  renderHamlibModels();
   fillPortSelect('srv_cat_port', c.cat_port || '', 'enhanced', false);
   fillPortSelect('srv_ptt_port', c.ptt_port || '', 'standard', false);
   fillPortSelect('srv_ftx1_wf_port', c.ftx1_wf_port || '', 'standard', true);
@@ -1612,16 +1634,90 @@ function fillServerFields() {
   const oc = document.getElementById('opCall'), fc = document.getElementById('ftCall');
   if (oc && fc && oc.value && !fc.value) { fc.value = oc.value; fc.dispatchEvent(new Event('change')); }
 }
+function renderHamlibModels() {
+  const sel = document.getElementById('srv_hamlib_model');
+  if (!sel) return;
+  const cfg = ADMIN.cfg || {};
+  let cur = document.activeElement === sel ? sel.value : '';
+  if (!cur) cur = String(cfg.hamlib_model || sel.value || 1049);
+  const list = ADMIN.hamlib || [];
+  if (!list.length) {
+    sel.replaceChildren(new Option(`${tr('settings.hamlib.model.current', 'Модель')} ${cur}`, cur));
+  } else {
+    const frag = document.createDocumentFragment();
+    for (const m of list) {
+      const label = `${m.mfg ? m.mfg + ' — ' : ''}${m.name} (${m.id})`;
+      frag.append(new Option(label, String(m.id)));
+    }
+    sel.replaceChildren(frag);
+    sel.value = cur;
+    if (!sel.value) {
+      sel.add(new Option(`${tr('settings.hamlib.model.current', 'Модель')} ${cur}`, cur));
+      sel.value = cur;
+    }
+  }
+  const hint = document.getElementById('srvHamlibHint');
+  if (hint) {
+    hint.textContent = ADMIN.hamlibError
+      ? (I18N.getLang() === 'ru' ? ADMIN.hamlibError : tr('settings.hamlib.error', 'Не удалось получить список моделей. Проверьте путь к rigctld.'))
+      : ADMIN.hamlib.length
+        ? tr('settings.hamlib.models', 'Моделей: {n}').replace('{n}', ADMIN.hamlib.length)
+        : tr('settings.hamlib.empty', 'Список не загружен.');
+    hint.title = ADMIN.hamlibError || '';
+  }
+  toggleHamlibFields();
+}
+function toggleHamlibFields() {
+  const backend = document.getElementById('srv_radio_backend');
+  const ham = !!backend && backend.value === 'hamlib';
+  document.getElementById('srvHamlibFields')?.classList.toggle('hidden', !ham);
+  if (ham && !ADMIN.hamlibLoaded && !ADMIN.hamlibReq && !ADMIN.hamlibError) {
+    ADMIN.hamlibReq = true;
+    send({ t: 'admin_hamlib_models' });
+  }
+}
+let clientsKey = '';
+function renderClients() {
+  const el = document.getElementById('srvClients');
+  if (!el) return;
+  const clients = ADMIN.status && Array.isArray(ADMIN.status.clients) ? ADMIN.status.clients : null;
+  const key = `${I18N.getLang()}|` + (clients || []).map(c => `${c.name}|${c.local}|${c.audio}|${c.tx}`).join(';');
+  if (key === clientsKey) return;
+  clientsKey = key;
+  const count = document.getElementById('srvClientsCount');
+  if (count) count.textContent = clients && clients.length ? `(${clients.length})` : '';
+  const empty = `<span class="muted small">${escHtml(tr('settings.clients.empty', 'Пока никого'))}</span>`;
+  if (!clients || !clients.length) { el.innerHTML = empty; return; }
+  el.innerHTML = clients.map(c => {
+    const tags = [
+      c.local ? tr('settings.clients.thispc', 'этот ПК') : tr('settings.clients.net', 'по сети'),
+      c.audio ? tr('settings.clients.audio', 'звук') : '',
+      c.tx ? tr('settings.clients.tx', 'передача') : '',
+    ].filter(Boolean).map(x => escHtml(x)).join(' · ');
+    return `<div class="cl"><b>${escHtml(c.name || '?')}</b><span class="muted small">${tags}</span></div>`;
+  }).join('');
+}
+function renderUrls() {
+  const el = document.getElementById('srvUrls');
+  if (!el) return;
+  const urls = (ADMIN.urls || []).map(u => u.url + (u.kind === 'lan' ? ' (' + tr('settings.network.lan.short', 'сеть') + ')' : ''));
+  el.textContent = urls.length ? tr('settings.network.urls', 'Вход: ') + urls.join(' · ') : '';
+  el.title = urls.join('\n');
+}
 function saveServerFields() {
   const v = id => { const el = document.getElementById(id); return el ? el.value : ''; };
   const b = id => { const el = document.getElementById(id); return el ? !!el.checked : false; };
   send({ t: 'admin_save', cfg: {
     radio_backend: v('srv_radio_backend'),
+    hamlib_path: v('srv_hamlib_path').trim() || 'rigctld',
+    hamlib_model: +v('srv_hamlib_model') || 1049,
+    hamlib_extra: v('srv_hamlib_extra').trim(),
     cat_port: v('srv_cat_port'),
     cat_baud: +v('srv_cat_baud') || 38400,
     ptt_method: v('srv_ptt_method'),
     ptt_port: v('srv_ptt_port'),
     simulate: b('srv_simulate'),
+    max_tx_seconds: clamp(+v('srv_max_tx') || 180, 10, 1800),
     audio_in_name: v('srv_audio_in'),
     audio_out_name: v('srv_audio_out'),
     audio_api: v('srv_audio_api'),
@@ -1714,12 +1810,22 @@ function saveServerFields() {
 
   // 6b. Серверные поля и профиль станции
   const serverIds = ['srv_radio_backend', 'srv_cat_port', 'srv_cat_baud', 'srv_ptt_method', 'srv_ptt_port', 'srv_simulate',
+    'srv_max_tx', 'srv_hamlib_path', 'srv_hamlib_model', 'srv_hamlib_extra',
     'srv_audio_in', 'srv_audio_out', 'srv_audio_api', 'srv_wf_source', 'srv_ftx1_wf_port', 'srv_ftx1_wf_rate', 'srv_ftx1_wf_baud',
     'srv_http_port', 'srv_https_port', 'srv_http_lan', 'srv_password'];
   for (const id of serverIds) {
     const el = document.getElementById(id);
     if (el) el.addEventListener('change', saveServerFields);
   }
+  $('#srv_radio_backend')?.addEventListener('change', toggleHamlibFields);
+  $('#srvHamlibReload')?.addEventListener('click', () => {
+    ADMIN.hamlibError = '';
+    ADMIN.hamlibLoaded = false;
+    ADMIN.hamlibReq = true;
+    const hint = document.getElementById('srvHamlibHint');
+    if (hint) hint.textContent = tr('settings.hamlib.loading', 'Загружаю список…');
+    send({ t: 'admin_hamlib_models' });
+  });
   for (const id of ['opCall', 'opName', 'opQth', 'opExtra']) {
     const el = document.getElementById(id);
     if (el) el.addEventListener('change', () => send({ t: 'admin_save', cfg: {

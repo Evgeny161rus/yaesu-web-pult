@@ -1333,8 +1333,8 @@ class Station:
         while True:
             await asyncio.sleep(0.25)
             try:
+                now = time.monotonic()
                 if self.ptt_owner:
-                    now = time.monotonic()
                     if now - self.ptt_alive > 1.5:
                         log.warning("PTT снят: нет подтверждений от клиента %s", self.ptt_owner.name)
                         self.ptt_owner.ws.send_json({'t': 'note',
@@ -1350,9 +1350,15 @@ class Station:
                                                      'msg_params': {'sec': int(self.cfg['max_tx_seconds'])}})
                         self.set_ptt(None, False)
                 await self.cw.tick()
-                if self.scope_state == 'live' and time.monotonic() - self.scope_last_good > 6:
-                    log.warning("USB-scope не присылает данные — перехожу на звуковой водопад")
-                    self._stop_scope('нет данных USB-scope')
+                tx_now = bool((getattr(self.rig, 'state', {}) or {}).get('tx')) or self.ptt_owner is not None
+                if self.scope_state == 'live' and now - self.scope_last_good > 6:
+                    if tx_now:
+                        # FTX-1 штатно перестаёт слать WF-кадры на время TX.
+                        # Не сбрасываем RF-водопад на звук; даём 6 с после TX.
+                        self.scope_last_good = now
+                    else:
+                        log.warning("USB-scope не присылает данные — перехожу на звуковой водопад")
+                        self._stop_scope('нет данных USB-scope')
                 if self.audio:
                     lv = {'t': 'lv', 'rx': round(getattr(self.audio, 'rx_level', 0), 4), 'tx': round(self.audio.tx.level, 4)}
                     self.broadcast(lv)

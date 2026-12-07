@@ -51,7 +51,7 @@ const names = html => [...html.matchAll(/<option[^>]*>(.*?)<\/option>/g)]
 
 assert.equal(context.audioCore('Микрофон (3- USB Audio Device)'), 'usb audio device');
 assert.equal(context.audioEntries('in').length, 3, 'duplicate codec entries are grouped');
-assert.equal(context.audioEntries('in')[0].api, 'MME', 'MME is the stable default');
+assert.equal(context.audioEntries('in')[0].api, 'Windows WASAPI', 'WASAPI is the quality default');
 
 context.fillAudioSelect('srv_audio_in', 'USB Audio Device', 'in', false);
 const compact = names(el('srv_audio_in').innerHTML);

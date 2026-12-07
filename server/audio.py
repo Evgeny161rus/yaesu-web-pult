@@ -211,7 +211,9 @@ def core_name(name):
 
 
 def _api_prio(api, api_pref):
-    return 0 if api_pref and api == api_pref else {'MME': 1, 'Windows WASAPI': 2, 'Windows DirectSound': 3}.get(api, 4)
+    if api_pref:
+        return 0 if api == api_pref else 99
+    return {'Windows WASAPI': 1, 'MME': 2, 'Windows DirectSound': 3}.get(api, 4)
 
 
 def find_device(name, kind, api_pref=''):
@@ -287,17 +289,44 @@ class SoundDeviceAudio:
         self.on_rx = on_rx
         devs = list_devices()
         gi, go = guess_codec(devs)
-        # Input and output are resolved independently: a generic USB sound card
-        # often exposes capture and playback as separate PortAudio devices.
-        ind = self.in_dev if self.in_dev is not None else find_device(self.in_name, 'in', self.api)
-        if ind is None and not self.in_name and gi:
-            ind = gi['index']
-        outd = self.out_dev if self.out_dev is not None else find_device(self.out_name, 'out', self.api)
-        if outd is None and not self.out_name and ind is not None:   # выход не задан — ищем пару к входу
-            outd = find_device(core_name(sd.query_devices(ind)['name']), 'out',
-                               sd.query_hostapis(sd.query_devices(ind)['hostapi'])['name'])
-        if outd is None and not self.out_name and go:
-            outd = go['index']
+
+        def resolve(api):
+            # Input and output are resolved independently: a generic USB sound
+            # card often exposes capture and playback as separate devices.
+            ind = self.in_dev if self.in_dev is not None else find_device(self.in_name, 'in', api)
+            if ind is None and not self.in_name and gi:
+                ind = gi['index']
+            outd = self.out_dev if self.out_dev is not None else find_device(self.out_name, 'out', api)
+            if outd is None and not self.out_name and ind is not None:
+                outd = find_device(core_name(sd.query_devices(ind)['name']), 'out',
+                                   sd.query_hostapis(sd.query_devices(ind)['hostapi'])['name'])
+            if outd is None and not self.out_name and go:
+                outd = go['index']
+            return ind, outd
+
+        # Auto mode tries the best-quality API first and falls back to the
+        # next working one. An explicitly selected API is tried alone.
+        name_mode = bool((self.in_name or self.out_name) and self.in_dev is None and self.out_dev is None)
+        if name_mode:
+            apis = [self.api] if self.api else ['Windows WASAPI', 'MME', 'Windows DirectSound', 'Windows WDM-KS']
+            errors = []
+            for api in apis:
+                ind, outd = resolve(api)
+                if ind is None or outd is None:
+                    errors.append('%s: устройство не найдено' % api)
+                    continue
+                try:
+                    self._open(ind, outd)
+                    return
+                except Exception as e:
+                    errors.append('%s: %s' % (api, str(e).split('\n')[0]))
+                    log.warning("Звук: %s не открылся: %s", api, e)
+                    self.stop()
+            for d in devs:
+                log.info("  звук [%d] %s (%s) in=%d out=%d", d['index'], d['name'], d['api'], d['in'], d['out'])
+            raise RuntimeError("Не удалось открыть звук: " + '; '.join(errors))
+
+        ind, outd = resolve(self.api)
         if ind is None or outd is None:
             what = []
             if ind is None:
@@ -342,13 +371,22 @@ class SoundDeviceAudio:
         # почти не влияет, её определяет буфер в браузере
         sin = sd.InputStream(device=ind, samplerate=SR, channels=1, dtype='float32',
                              blocksize=BLOCK, callback=in_cb, latency='high')
+        sout = None
         try:
             sout = sd.OutputStream(device=outd, samplerate=SR, channels=1, dtype='float32',
                                    blocksize=BLOCK, callback=out_cb, latency='high')
             sin.start()
             sout.start()
         except Exception:
-            sin.close()
+            try:
+                sin.close()
+            except Exception:
+                pass
+            if sout is not None:
+                try:
+                    sout.close()
+                except Exception:
+                    pass
             raise
         self.streams = [sin, sout]
         self.tx.clear()

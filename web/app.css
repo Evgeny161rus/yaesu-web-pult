@@ -819,3 +819,70 @@ body.layout-dragging #layoutGhost { display: block; }
 @media (max-width: 400px) {
   .vol input { width: 56px; }
 }
+
+/* ===== Рабочие пространства: глобальный рейс ===== */
+.mode-switch { display: none !important; }
+body { padding-left: 208px; }
+.side-nav {
+  position: fixed; left: 0; top: 0; bottom: 84px; width: 208px; z-index: 35;
+  display: flex; flex-direction: column; gap: 4px; padding: 10px 8px;
+  background: var(--panel); border-right: 1px solid var(--line); overflow-y: auto;
+}
+.side-nav button {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  padding: 10px 12px; border: 0; border-radius: 8px; background: transparent;
+  color: var(--muted); font: 600 13px var(--mono); text-align: left; cursor: pointer;
+}
+.side-nav button:hover { background: #ffffff0a; color: var(--text); }
+.side-nav button.on { background: var(--accent-2); color: #fff; }
+.side-nav .ico { width: 24px; text-align: center; font-size: 17px; }
+.side-nav .lbl { white-space: nowrap; }
+body.mode-screen { padding-bottom: 0; }
+body.mode-screen .side-nav { bottom: 0; }
+
+/* ===== Настройки: группы ===== */
+.settings-layout { display: grid; grid-template-columns: 200px minmax(0, 1fr); flex: 1; min-height: 0; }
+.settings-nav { display: flex; flex-direction: column; gap: 2px; padding: 10px; overflow: auto; background: var(--panel-2); border-right: 1px solid var(--line); }
+.settings-nav button { border: 0; background: transparent; color: var(--muted); text-align: left; padding: 9px 10px; border-radius: 7px; font: 600 13px var(--mono); cursor: pointer; }
+.settings-nav button:hover { background: #ffffff0a; color: var(--text); }
+.settings-nav button.on { background: var(--accent-2); color: #fff; }
+.settings-body { overflow: auto; padding: 14px; }
+.settings-group { display: none; }
+.settings-group.on { display: block; }
+.settings-group h3 { margin: 0 0 8px; }
+.settings-fields .opts { max-width: none; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; align-items: start; }
+.settings-fields .opts > h4, .settings-fields .opts > .row, .settings-fields .opts > details,
+.settings-fields .opts > .btn-row, .settings-fields .opts > p { grid-column: 1 / -1; }
+.settings-fields .ft-cfg-grid { margin-top: 0; }
+
+/* ===== Журнал ===== */
+.log-screen { padding: 4px 2px 12px; display: grid; gap: 10px; }
+.log-title { font: 700 15px var(--mono); letter-spacing: .04em; color: var(--accent); }
+.log-screen .ft-bottom { margin-top: 0; }
+.log-screen .ft-worked { margin-top: 8px; }
+
+/* ===== Адаптивность рейса и настроек ===== */
+@media (max-width: 1179px) {
+  body { padding-left: 72px; }
+  .side-nav { width: 72px; padding: 10px 6px; }
+  .side-nav button { justify-content: center; padding: 10px 4px; }
+  .side-nav .lbl { display: none; }
+}
+@media (max-width: 759px) {
+  body { padding-left: 0; padding-bottom: calc(84px + 64px + env(safe-area-inset-bottom)); }
+  .side-nav {
+    top: auto; left: 0; right: 0; bottom: calc(84px + env(safe-area-inset-bottom));
+    width: auto; height: 64px; flex-direction: row; gap: 2px; padding: 4px;
+    border-right: 0; border-top: 1px solid var(--line); overflow: visible;
+  }
+  .side-nav button { flex: 1; flex-direction: column; justify-content: center; gap: 1px; padding: 4px 2px; font-size: 10px; }
+  .side-nav .ico { font-size: 16px; width: auto; }
+  body.mode-screen { padding-bottom: 64px; }
+  body.mode-screen .side-nav { bottom: 0; }
+  .settings-dialog { width: 100vw; height: 100vh; border-radius: 0; }
+  .settings-layout { grid-template-columns: minmax(0, 1fr); }
+  .settings-nav { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 6px; }
+  .settings-nav button { white-space: nowrap; }
+  .settings-fields .opts { grid-template-columns: minmax(0, 1fr); }
+  .log-screen { padding: 4px 0 8px; }
+}

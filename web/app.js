@@ -1343,6 +1343,7 @@ function enterOp(name) {
   document.body.classList.add('mode-screen');
   activateTab(name, false);
   updateOpButtons();
+  if (window.updateNav) window.updateNav(name);
   window.scrollTo(0, 0);
   requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
 }
@@ -1352,6 +1353,7 @@ function exitOp() {
   document.body.classList.remove('mode-screen');
   activateTab(lastRadioTab || 'rx');
   updateOpButtons();
+  if (window.updateNav) window.updateNav('radio');
   requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
 }
 $('#btnFt8').onclick = () => enterOp('ft8');
@@ -1359,19 +1361,140 @@ $('#btnDigi').onclick = () => enterOp('digi');
 $('#btnCw').onclick = () => enterOp('cw');
 $('#btnRadio').onclick = () => exitOp();
 
-// ------------------------------------------------------------------ настройки в отдельном окне
+// ------------------------------------------------------------------ глобальная навигация
+function updateNav(name) {
+  const nav = $('#sideNav');
+  if (!nav) return;
+  nav.querySelectorAll('button').forEach(b => {
+    const on = b.dataset.ws === name;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+window.updateNav = updateNav;
+function setWorkspace(name) {
+  if (!name) name = 'radio';
+  if (name === 'settings') {
+    if (window.openSettings) window.openSettings();
+    return;
+  }
+  if (name === 'radio') exitOp();
+  else if (['ft8', 'digi', 'cw', 'log'].includes(name)) enterOp(name);
+  updateNav(name);
+  store.set('ws', name);
+}
+window.setWorkspace = setWorkspace;
+(function setupSideNav() {
+  const nav = $('#sideNav');
+  if (!nav) return;
+  nav.querySelectorAll('button').forEach(b => b.onclick = () => setWorkspace(b.dataset.ws));
+  const saved = store.get('ws', 'radio');
+  if (saved && saved !== 'radio' && saved !== 'settings') {
+    // после инициализации: восстановить последний рабочий раздел
+    setTimeout(() => { if (!opScreen()) setWorkspace(saved); }, 0);
+  }
+})();
+
+// ------------------------------------------------------------------ настройки: группы
 (function setupSettings() {
-  const tab = $('#tab-opts'), body = $('#settingsBody'), modal = $('#settingsModal');
-  if (!tab || !body || !modal) return;
+  const tab = $('#tab-opts'), modal = $('#settingsModal');
+  const nav = $('#settingsNav'), groups = $$('#settingsBody .settings-group');
+  if (!tab || !modal) return;
+
+  const optsWrap = id => {
+    const g = document.getElementById(id);
+    if (!g) return null;
+    let w = g.querySelector('.opts');
+    if (!w) { w = document.createElement('div'); w.className = 'opts'; g.append(w); }
+    return w;
+  };
+  const moveField = (id, dest) => {
+    const el = document.getElementById(id);
+    if (!el || !dest) return;
+    const node = el.closest('label, .row, details, p') || el;
+    if (node && node !== dest && !dest.contains(node)) dest.append(node);
+  };
+  const moveNode = (sel, dest) => {
+    const el = typeof sel === 'string' ? document.querySelector(sel) : sel;
+    if (el && dest && !dest.contains(el)) dest.append(el);
+  };
+
+  // 1. Интерфейс: существующий блок опций
   tab.classList.add('on');
-  body.append(tab);
-  const open = () => { modal.classList.remove('hidden'); };
-  const close = () => { modal.classList.add('hidden'); };
+  const iface = document.getElementById('setInterface');
+  if (iface) iface.append(tab);
+
+  // 2. Станция: оператор + локатор/мощность
+  const station = optsWrap('setStation');
+  ['opCall', 'opName', 'opQth', 'opExtra'].forEach(id => moveField(id, station));
+  ['ftGrid', 'ftPwr'].forEach(id => moveField(id, station));
+
+  // 3. Звук
+  const audio = optsWrap('setAudio');
+  ['optRate', 'audioStat', 'optMic', 'micTest', 'optMicGain'].forEach(id => moveField(id, audio));
+  moveNode('.opt-more', audio);
+
+  // 4. Водопад
+  const wf = optsWrap('setWf');
+  ['optPalette'].forEach(id => moveField(id, wf));
+
+  // 5. Цифровые: сетка FT8; журнал/ADIF — на экран «Журнал»
+  const digital = document.getElementById('setDigital');
+  const grid = document.querySelector('.ft-cfg-grid');
+  if (grid && digital) digital.append(grid);
+
+  const logTab = document.getElementById('tab-log');
+  const logDest = document.getElementById('logMoved') || logTab;
+  const extra = document.querySelector('.ft-extra');
+  if (extra) {
+    const bottom = extra.querySelector('.ft-bottom');
+    if (bottom && logDest) logDest.append(bottom);
+    extra.remove();
+  }
+  const cfg = document.querySelector('.ft-cfg');
+  if (cfg) {
+    const worked = cfg.querySelector('.ft-worked');
+    if (worked && logDest) logDest.append(worked);
+    const hint = cfg.querySelector('p.muted.small');
+    if (hint && logDest) logDest.append(hint);
+    cfg.remove();
+  }
+
+  // 6. Позывной: CW-поле и FT8-поле держим синхронными
+  const oc = $('#opCall'), fc = $('#ftCall');
+  if (oc && fc) {
+    oc.addEventListener('change', () => {
+      if (fc.value !== oc.value) { fc.value = oc.value; fc.dispatchEvent(new Event('change')); }
+    });
+    fc.addEventListener('change', () => {
+      if (oc.value !== fc.value) { oc.value = fc.value; oc.dispatchEvent(new Event('change')); }
+    });
+  }
+
+  // 7. Группы
+  const showGroup = name => {
+    if (nav) nav.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.sgroup === name));
+    groups.forEach(g => g.classList.toggle('on', g.dataset.sgroup === name));
+  };
+  if (nav) nav.querySelectorAll('button').forEach(b => b.onclick = () => showGroup(b.dataset.sgroup));
+
+  let prevNav = 'radio';
+  const open = () => {
+    prevNav = document.body.dataset.op || 'radio';
+    modal.classList.remove('hidden');
+    showGroup('station');
+    if (window.updateNav) window.updateNav('settings');
+  };
+  const close = () => {
+    modal.classList.add('hidden');
+    if (window.updateNav) window.updateNav(prevNav);
+  };
   $('#btnSettings').onclick = open;
   $('#settingsClose').onclick = close;
   modal.addEventListener('click', e => { if (e.target === modal) close(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.classList.contains('hidden')) close(); });
   window.openSettings = open;
+  window.showSettingsGroup = showGroup;
 })();
 
 // ------------------------------------------------------------------ компоновка панелей

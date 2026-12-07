@@ -941,6 +941,7 @@
   "panel.scope.source": "Waterfall source",
   "panel.scope.src.audio": "Audio only (do not use USB-scope/RTL-SDR)",
   "panel.scope.src.auto": "Auto — USB-scope/RTL-SDR if available, else audio",
+  "log.title": "Log and PSK Reporter",
   "panel.scope.src.ftx1": "FTX-1 WF — hardware waterfall from CAT-2 (400 bins)",
   "panel.ftx1wf.port": "CAT-2 port (Standard; empty = auto-detect)",
   "panel.ftx1wf.rate": "Frame rate",

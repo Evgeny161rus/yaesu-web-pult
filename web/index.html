@@ -28,6 +28,15 @@
   </div>
 </div>
 
+<nav id="sideNav" class="side-nav" aria-label="Разделы пульта">
+  <button data-ws="radio" class="on" title="Радио"><span class="ico">◉</span><span class="lbl">Радио</span></button>
+  <button data-ws="ft8" title="FT8"><span class="ico">≋</span><span class="lbl">FT8</span></button>
+  <button data-ws="digi" title="Цифра"><span class="ico">⌁</span><span class="lbl">Цифра</span></button>
+  <button data-ws="cw" title="CW"><span class="ico">·—</span><span class="lbl">CW</span></button>
+  <button data-ws="log" title="Журнал"><span class="ico">▤</span><span class="lbl">Журнал</span></button>
+  <button data-ws="settings" title="Настройки"><span class="ico">⚙</span><span class="lbl">Настройки</span></button>
+</nav>
+
 <header class="topbar">
   <div class="brand"><span class="dot" id="linkDot"></span><b>YAESU</b><span id="rigInfo" data-i18n-dynamic class="muted small" data-i18n="rig.nolink">нет связи</span></div>
   <div class="mode-switch" role="group" aria-label="Режим работы" data-i18n-aria-label="mode.group">
@@ -625,6 +634,13 @@
       </div>
     </div>
 
+    <div class="tab" id="tab-log">
+      <div class="log-screen">
+        <div class="log-title" data-i18n="log.title">Журнал и PSK Reporter</div>
+        <div id="logMoved"></div>
+      </div>
+    </div>
+
     <div class="tab" id="tab-menu">
       <div class="btn-row">
         <input id="menuSearch" class="text grow" placeholder="Поиск по меню (например MOD_SOURCE, AGC, USB)" data-i18n-placeholder="menu.search.ph">
@@ -727,7 +743,55 @@
       <span class="spacer"></span>
       <button class="btn chip icon" id="settingsClose" title="Закрыть" data-i18n-title="help.close">✕</button>
     </header>
-    <div class="settings-body" id="settingsBody"></div>
+    <div class="settings-layout">
+      <nav id="settingsNav" class="settings-nav" aria-label="Группы настроек">
+        <button data-sgroup="station" class="on">Станция</button>
+        <button data-sgroup="radio">Радио</button>
+        <button data-sgroup="audio">Звук</button>
+        <button data-sgroup="wf">Водопад</button>
+        <button data-sgroup="digital">Цифровые</button>
+        <button data-sgroup="network">Сеть/API</button>
+        <button data-sgroup="interface">Интерфейс</button>
+      </nav>
+      <div id="settingsBody" class="settings-body">
+        <section class="settings-group on" data-sgroup="station">
+          <h3>Станция</h3>
+          <p class="muted small">Позывной, имя и QTH используются в CW, FT8 и журнале.</p>
+          <div id="setStation" class="settings-fields"></div>
+        </section>
+        <section class="settings-group" data-sgroup="radio">
+          <h3>Радио</h3>
+          <p class="muted small">CAT-порт, скорость, PTT и backend. Расширенные настройки — в панели сервера.</p>
+          <div id="setRadio" class="settings-fields"></div>
+          <p><a class="btn" href="panel.html" target="_blank" rel="noopener">Открыть панель сервера</a></p>
+        </section>
+        <section class="settings-group" data-sgroup="audio">
+          <h3>Звук</h3>
+          <div id="setAudio" class="settings-fields"></div>
+        </section>
+        <section class="settings-group" data-sgroup="wf">
+          <h3>Водопад</h3>
+          <div id="setWf" class="settings-fields"></div>
+          <p class="muted small">Источник (Auto / FTX-1 WF / Звук / RTL-SDR) и CAT-2 — в панели сервера; пол и контраст — на панели водопада.</p>
+          <p><a class="btn" href="panel.html" target="_blank" rel="noopener">Источник водопада</a></p>
+        </section>
+        <section class="settings-group" data-sgroup="digital">
+          <h3>Цифровые режимы</h3>
+          <p class="muted small">FT8/FT4: позывной, локатор, мощность, повторы, UDP, PSK Reporter. RTTY/PSK/SSTV/FAX — на экране «Цифра».</p>
+          <div id="setDigital" class="settings-fields"></div>
+        </section>
+        <section class="settings-group" data-sgroup="network">
+          <h3>Сеть и API</h3>
+          <p class="muted small">HTTP/HTTPS, пароль, LAN и удалённый доступ — в панели сервера.</p>
+          <div id="setNetwork" class="settings-fields"></div>
+          <p><a class="btn" href="panel.html" target="_blank" rel="noopener">Открыть панель сервера</a></p>
+        </section>
+        <section class="settings-group" data-sgroup="interface">
+          <h3>Интерфейс</h3>
+          <div id="setInterface"></div>
+        </section>
+      </div>
+    </div>
   </div>
 </div>
 

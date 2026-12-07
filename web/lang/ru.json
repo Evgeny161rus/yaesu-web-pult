@@ -941,6 +941,7 @@
   "panel.scope.source": "Источник водопада",
   "panel.scope.src.audio": "Только аудио (USB-scope/RTL-SDR не использовать)",
   "panel.scope.src.auto": "Авто — USB-scope/RTL-SDR, если доступен, иначе аудио",
+  "log.title": "Журнал и PSK Reporter",
   "panel.scope.src.ftx1": "FTX-1 WF — аппаратный водопад с CAT-2 (400 точек)",
   "panel.ftx1wf.port": "Порт CAT-2 (Standard; пусто — автоопределение)",
   "panel.ftx1wf.rate": "Частота кадров",

@@ -936,3 +936,30 @@ body { transition: padding-left .15s ease; }
   body.nav-collapsed .side-nav button { justify-content: center; padding: 10px 4px; }
   body.nav-collapsed .side-nav .lbl { display: none; }
 }
+
+/* ===== мастер первого запуска ===== */
+.wizard-open-row { margin-top: 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+#setupWizard.overlay { z-index: 70; }
+.wizard-dialog { width: min(760px, 94vw); max-height: min(90vh, 800px); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 0; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 70px #000b; }
+.wiz-steps { display: flex; gap: 6px; padding: 8px 14px; background: var(--panel-2); border-bottom: 1px solid var(--line); overflow-x: auto; flex: none; }
+.wiz-steps button { border: 0; background: transparent; color: var(--muted); padding: 7px 10px; border-radius: 7px; font: 600 12px var(--mono); cursor: pointer; white-space: nowrap; }
+.wiz-steps button:hover { background: #ffffff0a; color: var(--text); }
+.wiz-steps button.on { background: var(--accent-2); color: #fff; }
+.wizard-body { flex: 1; min-height: 0; overflow: auto; padding: 14px; }
+.wizard-body .opts { max-width: none; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; align-items: start; }
+.wizard-body .opts label { min-width: 0; }
+.wizard-body .opts select, .wizard-body .opts input { width: 100%; max-width: 100%; min-width: 0; }
+.wizard-body .opts label.chk input { width: auto; }
+.wiz-step { display: none; }
+.wiz-step.on { display: block; }
+.wizard-note { margin: 0; padding: 0 14px 10px; }
+.wizard-note:empty { display: none; }
+.wizard-foot { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: var(--panel-2); border-top: 1px solid var(--line); flex: none; }
+.wizard-foot .spacer { flex: 1; }
+@media (max-width: 900px) {
+  .wizard-body .opts { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 759px) {
+  .wizard-dialog { width: 100vw; height: 100vh; max-height: none; border-radius: 0; }
+  .wizard-foot { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+}

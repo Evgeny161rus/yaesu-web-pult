@@ -158,6 +158,8 @@ function connect() {
         send({ t: 'audio', on: C.audioOn, rate: C.rate });
         $('#login').classList.add('hidden');
         $('#btnPanel').classList.toggle('hidden', !m.local);
+        // первый запуск: подтянуть серверные настройки для мастера
+        if (m.local && !store.get('wizardDone', false)) send({ t: 'admin_hello' });
         fillSelect($('.ctl[data-k=ctcss] select'), m.ctcss.map((v, i) => [i, v.toFixed(1)]));
         $('#srvInfo').textContent = `${tr('app.srv.info','Сервер')} v${m.version}. ${tr('app.srv.ptt','PTT')}: ${m.ptt_method}. ${tr('app.srv.maxtx','Ограничение передачи')}: ${m.max_tx} s.` + (m.audio_err ? ` ${tr('app.srv.audio','ЗВУК')}: ${m.audio_err}` : '');
         setWfMsg(m.audio_err, m.audio_err_key);
@@ -208,6 +210,7 @@ function connect() {
         ADMIN.audio = m.audio || [];
         ADMIN.loaded = !!m.cfg;
         fillServerFields();
+        if (window.wizardOnAdminInit) window.wizardOnAdminInit();
         break;
       case 'admin_saved':
         ADMIN.cfg = m.cfg || ADMIN.cfg;
@@ -222,6 +225,7 @@ function connect() {
         break;
       case 'admin_denied':
         note(tr('settings.denied', 'Настройки сервера недоступны. Откройте пульт на ПК с трансивером или войдите по паролю.'));
+        if (window.wizardDenied) window.wizardDenied();
         break;
       default:
         if (m.t?.startsWith('dx_')) { window.dxDesk?.on(m); break; }
@@ -1539,6 +1543,7 @@ window.setWorkspace = setWorkspace;
     updatePtt();
     setWfMsg(C.audioErr, C.audioErrKey);
     renderWfStatus();
+    window.wizardOnLang?.();
   });
   const saved = store.get('ws', 'radio');
   if (saved && saved !== 'radio' && saved !== 'settings') {
@@ -1746,9 +1751,149 @@ function saveServerFields() {
   $('#btnSettings').onclick = () => open();
   $('#settingsClose').onclick = close;
   modal.addEventListener('click', e => { if (e.target === modal) close(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.classList.contains('hidden')) close(); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !modal.classList.contains('hidden') &&
+        document.getElementById('setupWizard')?.classList.contains('hidden')) close();
+  });
   window.openSettings = open;
   window.showSettingsGroup = showGroup;
+})();
+
+// ------------------------------------------------------------------ мастер первого запуска
+const WIZ = { open: false, step: 0, populated: false, loading: false };
+(function setupWizard() {
+  const overlay = $('#setupWizard');
+  if (!overlay) return;
+  const steps = $$('#wizSteps button');
+  const panels = $$('#setupWizard .wiz-step');
+  const next = $('#wizNext'), back = $('#wizBack'), skip = $('#wizSkip'), close = $('#wizClose');
+  const note = $('#wizNote');
+  const val = id => { const el = document.getElementById(id); return el ? el.value : ''; };
+  const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ''; };
+  const chk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = !!v; };
+
+  function syncAudioStatus() {
+    const el = $('#wizAudioStatus');
+    if (!el) return;
+    el.textContent = C.audioErr
+      ? tr('wizard.audio.err', 'Сейчас звук не открывается: ') + audioErrorInfo().detail
+      : tr('wizard.audio.ok', 'Звук на сервере открыт.');
+  }
+  function updateChrome() {
+    if (!panels.length) return;
+    $('#wizStepInfo').textContent = `${WIZ.step + 1} / ${panels.length}`;
+    const last = WIZ.step === panels.length - 1;
+    next.textContent = last ? tr('wizard.finish', 'Готово') : tr('wizard.next', 'Далее');
+    next.disabled = last && !ADMIN.loaded;
+    back.disabled = WIZ.step === 0;
+    steps.forEach((b, i) => b.classList.toggle('on', i === WIZ.step));
+    panels.forEach((p, i) => p.classList.toggle('on', i === WIZ.step));
+    if (ADMIN.loaded) note.textContent = tr('wizard.restart', 'После «Готово» связь с трансивером перезапустится с новыми настройками.');
+    else note.textContent = WIZ.loading
+      ? tr('wizard.loading', 'Загружаю настройки сервера…')
+      : tr('wizard.denied', 'Настройки сервера недоступны. Мастер можно пройти на компьютере с трансивером.');
+    syncAudioStatus();
+  }
+  function populate(force) {
+    if (!ADMIN.cfg || (WIZ.populated && !force)) return;
+    const c = ADMIN.cfg;
+    WIZ.populated = true;
+    setVal('wizCall', c.my_call || $('#opCall')?.value || '');
+    setVal('wizName', c.my_name || $('#opName')?.value || '');
+    setVal('wizQth', c.my_qth || $('#opQth')?.value || '');
+    setVal('wizBackend', c.radio_backend || 'native');
+    setVal('wizCatBaud', String(c.cat_baud || 38400));
+    setVal('wizPttMethod', c.ptt_method || 'TX1');
+    chk('wizSimulate', c.simulate);
+    setVal('wizAudioApi', c.audio_api || '');
+    setVal('wizWfSource', c.waterfall_source || 'auto');
+    setVal('wizWfRate', String(c.ftx1_wf_rate || 2));
+    setVal('wizWfBaud', String(c.ftx1_wf_baud || 115200));
+    fillPortSelect('wizCatPort', c.cat_port || '', 'enhanced', false);
+    fillPortSelect('wizPttPort', c.ptt_port || '', 'standard', false);
+    fillPortSelect('wizWfPort', c.ftx1_wf_port || '', 'standard', true);
+    fillAudioSelect('wizAudioIn', c.audio_in_name || '', 'in');
+    fillAudioSelect('wizAudioOut', c.audio_out_name || '', 'out');
+    setVal('wizCatPort', c.cat_port || '');
+    setVal('wizPttPort', c.ptt_port || '');
+    setVal('wizWfPort', c.ftx1_wf_port || '');
+    setVal('wizAudioIn', c.audio_in_name || '');
+    setVal('wizAudioOut', c.audio_out_name || '');
+    updateChrome();
+  }
+  function showStep(i) {
+    WIZ.step = clamp(i, 0, panels.length - 1);
+    updateChrome();
+    overlay.querySelector('.wizard-body')?.scrollTo?.({ top: 0 });
+  }
+  function open(auto) {
+    WIZ.open = true; WIZ.step = 0; WIZ.populated = false; WIZ.loading = !ADMIN.loaded;
+    overlay.classList.remove('hidden');
+    populate();
+    updateChrome();
+    if (!ADMIN.loaded) {
+      send({ t: 'admin_hello' });
+      setTimeout(() => {
+        if (WIZ.open && !ADMIN.loaded) { WIZ.loading = false; updateChrome(); }
+      }, 2500);
+    }
+    setTimeout(() => { if (WIZ.open) $('#wizCall')?.focus(); }, 80);
+  }
+  function finish() {
+    WIZ.open = false;
+    overlay.classList.add('hidden');
+    store.set('wizardDone', true);
+  }
+  function save() {
+    if (!ADMIN.loaded) { finish(); return; }
+    send({ t: 'admin_save', cfg: {
+      my_call: val('wizCall').trim().toUpperCase(),
+      my_name: val('wizName').trim(),
+      my_qth: val('wizQth').trim(),
+      radio_backend: val('wizBackend'),
+      cat_port: val('wizCatPort'),
+      cat_baud: +val('wizCatBaud') || 38400,
+      ptt_method: val('wizPttMethod'),
+      ptt_port: val('wizPttPort'),
+      simulate: !!$('#wizSimulate')?.checked,
+      audio_in_name: val('wizAudioIn'),
+      audio_out_name: val('wizAudioOut'),
+      audio_api: val('wizAudioApi').trim(),
+      waterfall_source: val('wizWfSource'),
+      ftx1_wf_port: val('wizWfPort'),
+      ftx1_wf_rate: +val('wizWfRate') || 2,
+      ftx1_wf_baud: +val('wizWfBaud') || 115200,
+    } });
+    finish();
+  }
+  function maybeFirstRun() {
+    if (store.get('wizardDone', false) || !ADMIN.cfg || WIZ.open) return;
+    if (ADMIN.cfg.my_call) { store.set('wizardDone', true); return; }
+    if (!$('#settingsModal').classList.contains('hidden')) return;
+    setTimeout(() => {
+      if (!store.get('wizardDone', false) && !WIZ.open && $('#settingsModal').classList.contains('hidden')) open(true);
+    }, 350);
+  }
+
+  window.openWizard = () => open(false);
+  window.maybeFirstRunWizard = maybeFirstRun;
+  window.wizardOnAdminInit = () => {
+    if (!ADMIN.loaded) return;
+    WIZ.loading = false;
+    if (WIZ.open) { populate(); updateChrome(); return; }
+    maybeFirstRun();
+  };
+  window.wizardDenied = () => { WIZ.loading = false; updateChrome(); };
+  window.wizardOnLang = () => { updateChrome(); };
+  $('#btnWizard').onclick = () => open(false);
+  $('#wizNext').onclick = () => { if (WIZ.step >= panels.length - 1) save(); else showStep(WIZ.step + 1); };
+  $('#wizBack').onclick = () => showStep(WIZ.step - 1);
+  $('#wizSkip').onclick = finish;
+  $('#wizClose').onclick = finish;
+  overlay.addEventListener('click', e => { if (e.target === overlay) finish(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && WIZ.open) finish(); });
+  steps.forEach((b, i) => b.onclick = () => showStep(i));
+  updateChrome();
 })();
 
 // ------------------------------------------------------------------ компоновка панелей
@@ -2632,7 +2777,7 @@ const HOTKEYS = (() => {
   document.addEventListener('keydown', e => {
     if (capture) { e.preventDefault(); e.stopPropagation(); capture(e); return; }
     const t = e.target;
-    const typing = t.matches('input[type=text], input[type=password], input[type=number], input:not([type]), select, textarea');
+    const typing = !!(t && t.matches && t.matches('input[type=text], input[type=password], input[type=number], input:not([type]), select, textarea'));
     if (typing) { if (e.key === 'Escape') t.blur(); return; }
     if (!$('#help').classList.contains('hidden') && (e.code === 'Escape' || e.code === 'F1' || comboOf(e) === 'Shift+Slash')) { e.preventDefault(); hideHelp(); return; }
     if (!opts.hotkeys) return;
@@ -2646,7 +2791,7 @@ const HOTKEYS = (() => {
     const a = map.get(comboOf(e));
     if (!a) return;
     e.preventDefault();
-    if (t.matches('input[type=range]')) t.blur();       // стрелки не должны двигать ползунок
+    if (t && t.matches && t.matches('input[type=range]')) t.blur();       // стрелки не должны двигать ползунок
     if (e.repeat && !a.repeat) return;
     held.add(e.code); a.down();
   }, true);

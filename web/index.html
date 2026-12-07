@@ -852,9 +852,95 @@
         <section class="settings-group" data-sgroup="interface">
           <h3 data-i18n="settings.interface">Интерфейс</h3>
           <div id="setInterface"></div>
+          <p class="wizard-open-row"><button class="btn" type="button" id="btnWizard" data-i18n="wizard.open">Мастер настройки</button> <span class="muted small" data-i18n="wizard.open.hint">Пройти настройку станции, радио, звука и водопада заново.</span></p>
         </section>
       </div>
     </div>
+  </div>
+</div>
+
+<div id="setupWizard" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="wizTitle">
+  <div class="wizard-dialog">
+    <header class="settings-head">
+      <h2 id="wizTitle" data-i18n="wizard.title">Мастер настройки</h2>
+      <span id="wizStepInfo" class="muted small mono"></span>
+      <span class="spacer"></span>
+      <button type="button" class="btn chip icon" id="wizClose" title="Закрыть" data-i18n-title="wizard.close">✕</button>
+    </header>
+    <nav id="wizSteps" class="wiz-steps" aria-label="Шаги мастера">
+      <button type="button" data-wstep="0" class="on" data-i18n="wizard.step.station">Станция</button>
+      <button type="button" data-wstep="1" data-i18n="wizard.step.radio">Радио</button>
+      <button type="button" data-wstep="2" data-i18n="wizard.step.audio">Звук</button>
+      <button type="button" data-wstep="3" data-i18n="wizard.step.wf">Водопад</button>
+    </nav>
+    <div class="wizard-body">
+      <section class="wiz-step on" data-wstep="0">
+        <p class="muted small" data-i18n="wizard.station.hint">Позывной, имя и QTH используются в CW, FT8 и журнале. Их можно изменить позже в настройках.</p>
+        <div class="opts">
+          <label><span data-i18n="wizard.call">Позывной</span><input id="wizCall" class="text" maxlength="16" autocomplete="off" placeholder="R8ABC"></label>
+          <label><span data-i18n="wizard.name">Имя</span><input id="wizName" class="text" maxlength="40" autocomplete="off"></label>
+          <label><span data-i18n="wizard.qth">QTH</span><input id="wizQth" class="text" maxlength="80" autocomplete="off" placeholder="Город, QTH-локатор"></label>
+        </div>
+      </section>
+      <section class="wiz-step" data-wstep="1">
+        <p class="muted small" data-i18n="wizard.radio.hint">Выберите порт CAT и способ PTT. Для Hamlib модель и путь задаются в расширенной панели сервера.</p>
+        <div class="opts">
+          <label><span data-i18n="wizard.driver">Драйвер трансивера</span><select id="wizBackend">
+            <option value="native" data-i18n="settings.radio.native">FTX-1 — нативный</option>
+            <option value="hamlib" data-i18n="settings.radio.hamlib.opt">Hamlib (другие модели)</option>
+          </select></label>
+          <label><span data-i18n="wizard.cat">CAT-порт</span><select id="wizCatPort"></select></label>
+          <label><span data-i18n="wizard.baud">Скорость CAT</span><select id="wizCatBaud">
+            <option value="4800">4800</option><option value="9600">9600</option>
+            <option value="19200">19200</option><option value="38400">38400</option>
+            <option value="115200">115200</option>
+          </select></label>
+          <label><span data-i18n="wizard.ptt">PTT</span><select id="wizPttMethod">
+            <option value="TX1">CAT TX1</option><option value="TX2">CAT TX2</option>
+            <option value="RTS">RTS</option><option value="DTR">DTR</option>
+          </select></label>
+          <label><span data-i18n="wizard.pttport">Порт RTS/DTR</span><select id="wizPttPort"></select></label>
+          <label class="chk"><input type="checkbox" id="wizSimulate"> <span data-i18n="wizard.sim">Режим симулятора</span></label>
+        </div>
+      </section>
+      <section class="wiz-step" data-wstep="2">
+        <p class="muted small" data-i18n="wizard.audio.hint">Устройства звука выбираются на компьютере с сервером. Если звук уже работает, шаг можно пропустить.</p>
+        <div class="opts">
+          <label><span data-i18n="wizard.audio.in">Звук приёма</span><select id="wizAudioIn"></select></label>
+          <label><span data-i18n="wizard.audio.out">Звук передачи</span><select id="wizAudioOut"></select></label>
+          <label><span data-i18n="wizard.audio.api">Драйвер звука</span><input id="wizAudioApi" class="text" placeholder="Авто (пусто)" data-i18n-placeholder="settings.audio.api.ph"></label>
+        </div>
+        <p id="wizAudioStatus" class="muted small"></p>
+      </section>
+      <section class="wiz-step" data-wstep="3">
+        <p class="muted small" data-i18n="wizard.wf.hint">На FTX-1: CAT-2 RATE = 115200. Без кастомной прошивки выберите «Звук» — водопад будет звуковым.</p>
+        <div class="opts">
+          <label><span data-i18n="wizard.wf.source">Источник водопада</span><select id="wizWfSource">
+            <option value="auto" data-i18n="common.auto">Авто</option>
+            <option value="ftx1">FTX-1 WF (CAT-2)</option>
+            <option value="audio" data-i18n="settings.audio">Звук</option>
+            <option value="scope">USB-scope (FT4222)</option>
+            <option value="rtlsdr">RTL-SDR</option>
+            <option value="sdr">SDR</option>
+          </select></label>
+          <label><span data-i18n="wizard.wf.cat2">Порт CAT-2</span><select id="wizWfPort"></select></label>
+          <label><span data-i18n="wizard.wf.rate">Поток WF</span><select id="wizWfRate">
+            <option value="1" data-i18n="settings.wf.rate1">WF1 — ~24 кадра/с</option>
+            <option value="2" data-i18n="settings.wf.rate2">WF2 — ~12 кадров/с</option>
+          </select></label>
+          <label><span data-i18n="wizard.wf.baud">Скорость CAT-2</span><select id="wizWfBaud">
+            <option value="115200">115200</option><option value="38400">38400</option>
+          </select></label>
+        </div>
+      </section>
+    </div>
+    <p id="wizNote" class="muted small wizard-note"></p>
+    <footer class="wizard-foot">
+      <button type="button" class="btn" id="wizSkip" data-i18n="wizard.skip">Пропустить</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn" id="wizBack" data-i18n="wizard.back">Назад</button>
+      <button type="button" class="btn primary" id="wizNext" data-i18n="wizard.next">Далее</button>
+    </footer>
   </div>
 </div>
 

@@ -8,7 +8,7 @@
 - Локальная папка: `C:\Users\bayan\Documents\yaesu-web-pult-release`
 - GitHub: <https://github.com/Evgeny161rus/yaesu-web-pult>
 - Ветка: `main`, изменения — только через PR (main защищён).
-- На момент написания файла `main` — `94ae5ff` (PR #39 и #40 уже в main);
+- На момент написания файла `main` — `595fc22` (PR #39–#45 уже в main);
   после коммита этого файла он станет новее — всегда проверяй
   `git log --oneline -1`.
 - Релизы: `windows-latest`, `pi-latest`; старый тег `latest` — только legacy.
@@ -35,11 +35,11 @@ git log --oneline -1
 
 - Windows Setup: `Yaesu-Web-Pult-Setup.exe`
 - Pi tar: `yaesu-web-pult-pi.tar.gz`
-- Теги обоих релизов указывали на `94ae5ff` (PR #40). После docs-PR хеш
+- Теги обоих релизов указывали на `595fc22` (PR #45). После docs-PR хеш
   сменится на docs-коммит, код при этом не меняется — сверяй SHA256.
 - CI build (`Build Windows + Raspberry Pi releases`) — success.
-- Локально: `pytest` — **119 passed, 5 skipped** (Linux-only/Hamlib/hardware
-  тесты могут пропускаться).
+- Локально: `pytest` — **119 passed, 7 skipped** (Linux-only/Hamlib/hardware
+  тесты могут пропускаться; Node-тесты требуют Node.js).
 - Полный Windows-прогон release-exe с FTX-1: см.
   [TEST-WINDOWS-2026-12-07.md](TEST-WINDOWS-2026-12-07.md).
 
@@ -123,6 +123,10 @@ download_count сбрасывается. Для честной статисти�
   Node-тесты.
 - PR #43: RTTY — «Реверс TX» перенесён в панель, убрана лишняя прокрутка;
   проверено 1920…1024 px и на release-exe.
+- PR #45: список звука сжат до USB Audio Device (остальные — по галочке),
+  показываются API/задержка/потери. На FTX-1 USB-кодеке стабилен MME (40/200 мс),
+  DirectSound 20/240, WASAPI/WDM-KS не открываются. На телефоне мастер больше
+  не перекрывает водопад; сервер с `auto_connect=true` сам поднимает связь.
 - Windows Setup реально установлен/удалён на этом ПК; данные ушли в
   `%LOCALAPPDATA%`, Program Files только для чтения; selftest OK; драйверы
   FTDI/CP210x ставятся, лог удаляется при uninstall.

@@ -813,10 +813,10 @@
               <label><span data-i18n="settings.audio.in">Звук приёма (на сервере)</span><select id="srv_audio_in"></select></label>
               <label><span data-i18n="settings.audio.out">Звук передачи (на сервере)</span><select id="srv_audio_out"></select></label>
               <label><span data-i18n="settings.audio.api">Драйвер звука</span><select id="srv_audio_api">
-                <option value="" data-i18n="settings.audio.api.auto">Авто — подобрать рабочий</option>
-                <option value="MME" data-i18n="settings.audio.api.mme">MME — стабильно, выше задержка</option>
-                <option value="Windows DirectSound" data-i18n="settings.audio.api.ds">DirectSound</option>
-                <option value="Windows WASAPI" data-i18n="settings.audio.api.wasapi">WASAPI — может не поддерживаться</option>
+                <option value="" data-i18n="settings.audio.api.auto">Авто — WASAPI, затем MME</option>
+                <option value="Windows WASAPI" data-i18n="settings.audio.api.wasapi">WASAPI — лучшее качество</option>
+                <option value="MME" data-i18n="settings.audio.api.mme">MME — совместимость, выше задержка</option>
+                <option value="Windows DirectSound" data-i18n="settings.audio.api.ds">DirectSound — запасной</option>
                 <option value="Windows WDM-KS" data-i18n="settings.audio.api.ks">WDM-KS — экспериментально</option>
               </select></label>
               <label class="chk"><input type="checkbox" id="srv_audio_all"> <span data-i18n="settings.audio.all">Показывать все устройства</span></label>
@@ -934,10 +934,10 @@
           <label><span data-i18n="wizard.audio.in">Звук приёма</span><select id="wizAudioIn"></select></label>
           <label><span data-i18n="wizard.audio.out">Звук передачи</span><select id="wizAudioOut"></select></label>
           <label><span data-i18n="wizard.audio.api">Драйвер звука</span><select id="wizAudioApi">
-            <option value="" data-i18n="settings.audio.api.auto">Авто — подобрать рабочий</option>
-            <option value="MME" data-i18n="settings.audio.api.mme">MME — стабильно, выше задержка</option>
-            <option value="Windows DirectSound" data-i18n="settings.audio.api.ds">DirectSound</option>
-            <option value="Windows WASAPI" data-i18n="settings.audio.api.wasapi">WASAPI — может не поддерживаться</option>
+            <option value="" data-i18n="settings.audio.api.auto">Авто — WASAPI, затем MME</option>
+            <option value="Windows WASAPI" data-i18n="settings.audio.api.wasapi">WASAPI — лучшее качество</option>
+            <option value="MME" data-i18n="settings.audio.api.mme">MME — совместимость, выше задержка</option>
+            <option value="Windows DirectSound" data-i18n="settings.audio.api.ds">DirectSound — запасной</option>
             <option value="Windows WDM-KS" data-i18n="settings.audio.api.ks">WDM-KS — экспериментально</option>
           </select></label>
         </div>

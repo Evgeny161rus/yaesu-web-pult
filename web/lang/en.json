@@ -1565,5 +1565,8 @@
   "settings.clients.tx": "TX",
   "settings.network.urls": "Open: ",
   "settings.network.lan.short": "LAN",
-  "settings.hamlib.error": "Could not load the model list. Check the rigctld path."
+  "settings.hamlib.error": "Could not load the model list. Check the rigctld path.",
+  "rt.rev.tx": "Reverse TX",
+  "rt.rev.title": "Invert mark/space on RTTY transmit. Enable if the correspondent cannot copy.",
+  "rt.send.title": "Send RTTY (Ctrl+Enter). AFSK over USB, radio in DATA-L/U; if not copied, enable “Reverse TX”."
 }

@@ -413,6 +413,7 @@
           <button class="btn small" id="rtTune" title="Найти пару тонов RTTY в полосе приёма" data-i18n="rt.autotune" data-i18n-title="rt.autotune.title">Автонастройка</button>
           <label class="mini" title="Авто — декодер сам определяет, перевёрнуты ли тоны (LSB/USB, «реверс»)" data-i18n-title="rt.pol.title"><span data-i18n="rt.pol">Полярность</span><select id="rtPol"><option value="0" data-i18n="rt.pol.auto">авто</option><option value="1" data-i18n="rt.pol.norm">прямая</option><option value="-1" data-i18n="rt.pol.inv">обратная</option></select></label>
           <label class="chk mini" title="Unshift on space: после пробела — буквы" data-i18n-title="rt.usos.title"><input type="checkbox" id="rtUsos" checked> <span data-i18n="rt.usos">USOS</span></label>
+          <label class="chk mini" title="Инвертировать mark/space при передаче RTTY; включайте, если корреспондент не читает" data-i18n-title="rt.rev.title"><input type="checkbox" id="rtRev"> <span data-i18n="rt.rev.tx">Реверс TX</span></label>
           <span class="cw-meter mono" id="rtInfo">—</span>
           <span class="spacer"></span>
           <label class="mini"><span data-i18n="rt.station">Станция</span><select id="rtPreset"></select></label>
@@ -424,12 +425,11 @@
           <div class="cw-txrow">
             <textarea id="rtText" class="mono" rows="2" placeholder="Текст для передачи RTTY (Ctrl+Enter — передать). {MY} — ваш позывной" data-i18n-placeholder="rt.text.ph"></textarea>
             <div class="cw-txbtns">
-              <button class="btn primary" id="rtSend" title="Ctrl+Enter" data-i18n="rt.send">▶ Передать</button>
+              <button class="btn primary" id="rtSend" title="Ctrl+Enter" data-i18n-title="rt.send.title" data-i18n="rt.send">▶ Передать</button>
               <button class="btn" id="rtStop" title="Esc" data-i18n="rt.stop">■ Стоп</button>
             </div>
           </div>
           <div class="cw-txline mono hidden" id="rtTxLine"></div>
-          <p class="muted small"><span data-i18n="rt.tx.hint">Передача — звуком через USB (AFSK), трансивер должен быть в режиме DATA-L или DATA-U. Тоны ставятся по любительскому стандарту (mark — верхняя частота в эфире); если корреспондент не читает —</span> <label class="chk"><input type="checkbox" id="rtRev"> <span data-i18n="rt.rev">реверс</span></label>.</p>
         </div>
       </div>
 

@@ -134,6 +134,8 @@ function init(m) {
   fillDevices();
   for (const k of ['cat_baud', 'ptt_method', 'max_tx_seconds', 'http_port', 'https_port', 'waterfall_source']) $('#' + k).value = cfg[k] ?? '';
   for (const k of ['scope_libft4222', 'scope_d2xx', 'scope_serial']) $('#' + k).value = cfg[k] || '';
+  $('#ftx1_wf_port').value = cfg.ftx1_wf_port || '';
+  $('#ftx1_wf_rate').value = String(cfg.ftx1_wf_rate || 2);
   $('#sdr_driver').value = cfg.sdr_driver ?? 'rtlsdr';
   $('#sdr_device').value = cfg.sdr_device ?? '';
   $('#rtlsdr_sample_rate').value = cfg.sdr_sample_rate ?? cfg.rtlsdr_sample_rate ?? 1024000;
@@ -150,7 +152,7 @@ function init(m) {
   }
   renderUrls(m.urls);
   $('#log').innerHTML = ''; m.log.forEach(addLog);
-  pttPortVisibility(); pwHint();
+  pttPortVisibility(); wfSourceVisibility(); pwHint();
   if (m.first_run) {
     $('#wizard').classList.remove('hidden');
     applyDetect(m.detect, true);
@@ -187,6 +189,7 @@ function fillDevices() {
   $('#cat_port').innerHTML = portOpts(cfg.cat_port, 'enhanced');
   $('#ptt_port').innerHTML = portOpts(cfg.ptt_port, 'standard');
   $('#cw_port').innerHTML = portOpts(cfg.cw_port, 'standard');
+  $('#ftx1_wf_port').innerHTML = portOpts(cfg.ftx1_wf_port, 'standard');
   fillAudio();
 }
 // Звук: одна звуковая карта трансивера (вход + выход), драйвер — отдельно (по умолчанию авто).
@@ -258,6 +261,9 @@ function collect() {
     http_port: +$('#http_port').value || 8080, https_port: +$('#https_port').value || 8443,
     cw_method: $('#cw_method').value, cw_port: $('#cw_port').value,
     waterfall_source: $('#waterfall_source').value || 'auto',
+    ftx1_wf_port: $('#ftx1_wf_port').value || '',
+    ftx1_wf_baud: 115200,
+    ftx1_wf_rate: +$('#ftx1_wf_rate').value || 2,
     scope_libft4222: $('#scope_libft4222').value.trim(),
     scope_d2xx: $('#scope_d2xx').value.trim(),
     scope_serial: $('#scope_serial').value.trim(),
@@ -275,13 +281,22 @@ function flashSaved() { const s = $('#saved'); s.classList.add('show'); clearTim
 document.querySelectorAll('select, input').forEach(el => {
   if (el.id === 'autostart') return;
   el.addEventListener(el.matches('input[type=text], input[type=password], input[type=number]') ? 'input' : 'change', () => {
-    pttPortVisibility(); pwHint(); save();
+    pttPortVisibility(); wfSourceVisibility(); pwHint(); save();
   });
 });
 function pttPortVisibility() {
   backendVisibility();
   $('#pttPortField').classList.toggle('hidden', !/RTS|DTR/.test($('#ptt_method').value));
   $('#cwPortField').classList.toggle('hidden', $('#cw_method').value === 'cat');
+}
+function wfSourceVisibility() {
+  const src = $('#waterfall_source').value || 'auto';
+  const wf = src === 'auto' || src === 'ftx1';
+  $('#ftx1WfFields').classList.toggle('hidden', !wf);
+  $('#ftx1WfHint').classList.toggle('hidden', !wf);
+  const sdr = src === 'auto' || src === 'rtlsdr' || src === 'sdr';
+  const rf = document.getElementById('rtlsdrFields');
+  if (rf) rf.classList.toggle('hidden', !sdr);
 }
 function backendVisibility() {
   const ham = $('#radio_backend').value === 'hamlib';

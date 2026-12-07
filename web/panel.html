@@ -166,11 +166,20 @@
         <p class="hint" data-i18n="panel.scope.hint">Для трансиверов с аппаратным панорамным приёмником. Читает интерфейс FTDI <b>FT4222 A</b> (не CAT-порт). Библиотеки LibFT4222/D2XX уже поставляются в папке <code>ftdi</code> и проверяются при каждом запуске независимо от модели трансивера. Если их нет, программа попробует скачать их автоматически (может потребоваться VPN) или используйте кнопку ниже. Без библиотек/поддерживаемого трансивера пульт автоматически использует обычный звуковой водопад. На реальном оборудовании пока не проверялось.</p>
         <label class="field"><span data-i18n="panel.scope.source">Источник водопада</span>
           <select id="waterfall_source">
-            <option value="auto" data-i18n="panel.scope.src.auto">Авто — USB-scope/RTL-SDR, если доступен, иначе звук</option>
+            <option value="auto" data-i18n="panel.scope.src.auto">Авто — FTX-1 WF/USB-scope/SDR, если доступен, иначе звук</option>
+            <option value="ftx1" data-i18n="panel.scope.src.ftx1">FTX-1 WF — аппаратный водопад с CAT-2 (400 точек)</option>
             <option value="scope" data-i18n="panel.scope.src.scope">Только USB-scope (иначе ошибка в журнале)</option>
             <option value="rtlsdr" data-i18n="panel.scope.src.rtlsdr">Только RTL-SDR (внешний USB SDR)</option>
             <option value="audio" data-i18n="panel.scope.src.audio">Только звук (USB-scope/RTL-SDR не использовать)</option>
           </select></label>
+        <div class="row" id="ftx1WfFields">
+          <label class="field"><span data-i18n="panel.ftx1wf.port">Порт CAT-2 (Standard; пусто — автоопределение)</span><select id="ftx1_wf_port"></select></label>
+          <label class="field"><span data-i18n="panel.ftx1wf.rate">Частота кадров</span><select id="ftx1_wf_rate">
+            <option value="1">WF1 — ~24 кадра/с</option>
+            <option value="2" selected>WF2 — ~12 кадров/с</option>
+          </select></label>
+        </div>
+        <p class="hint" id="ftx1WfHint" data-i18n="panel.ftx1wf.hint">Нужна прошивка FTX-1 со Scope Stream и CAT-2 RATE = 115200. Водопад идёт по Standard COM Port, CAT-1 остаётся свободным для управления.</p>
         <div class="row" id="rtlsdrFields">
           <label class="field"><span data-i18n="panel.sdr.driver">SDR драйвер</span>
             <select id="sdr_driver"><option value="rtlsdr">RTL-SDR (rtl_sdr)</option><option value="rx_sdr">rx_sdr / SoapySDR</option><option value="hackrf">HackRF (hackrf_transfer)</option></select>

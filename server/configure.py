@@ -37,7 +37,9 @@ FALLBACK_DEFAULTS = {
     "http_port": 8080, "http_lan": False, "password": "", "max_tx_seconds": 180,
     "auto_connect": True, "open_panel": True, "open_pult": False,
     "waterfall_source": "auto", "scope_libft4222": "", "scope_d2xx": "",
-    "scope_serial": "", "scope_auto_download": True, "simulate": False,
+    "scope_serial": "", "scope_auto_download": True,
+    "ftx1_wf_port": "", "ftx1_wf_baud": 115200, "ftx1_wf_rate": 2,
+    "simulate": False,
     "cw_method": "cat", "cw_port": "", "cw_auto_delay": 6, "cw_auto_max": 4,
 }
 
@@ -51,7 +53,8 @@ PTT_METHODS = [
 ]
 CW_METHODS = [("cat", "Команда CAT"), ("dtr", "Линия DTR"), ("rts", "Линия RTS")]
 WF_SOURCES = [
-    ("auto", "Авто: USB-scope/SDR если доступен, иначе звук"),
+    ("auto", "Авто: FTX-1 WF / USB-scope / SDR если доступен, иначе звук"),
+    ("ftx1", "FTX-1 WF (аппаратный водопад с CAT-2, 400 точек)"),
     ("audio", "Только звук"),
     ("scope", "Только USB-scope (ошибка в лог, если недоступен)"),
     ("rtlsdr", "RTL-SDR (внешний USB SDR приёмник)"),

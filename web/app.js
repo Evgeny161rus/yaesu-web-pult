@@ -207,8 +207,8 @@ function connect() {
       case 'admin_saved':
         ADMIN.cfg = m.cfg || ADMIN.cfg;
         fillServerFields();
-        toast('Настройки сохранены');
-        if (m.port_change) note('Порты изменены — откройте пульт по новому адресу');
+        toast(tr('settings.saved', 'Настройки сохранены'));
+        if (m.port_change) note(tr('settings.portchanged', 'Порты изменены — откройте пульт по новому адресу'));
         break;
       case 'admin_devices':
         ADMIN.ports = m.ports || [];
@@ -216,7 +216,7 @@ function connect() {
         fillServerFields();
         break;
       case 'admin_denied':
-        note('Настройки сервера недоступны. Откройте пульт на ПК с трансивером или войдите по паролю.');
+        note(tr('settings.denied', 'Настройки сервера недоступны. Откройте пульт на ПК с трансивером или войдите по паролю.'));
         break;
       default:
         if (m.t?.startsWith('dx_')) { window.dxDesk?.on(m); break; }
@@ -1415,7 +1415,7 @@ window.setWorkspace = setWorkspace;
   const applyNav = collapsed => {
     document.body.classList.toggle('nav-collapsed', !!collapsed);
     if (toggle) {
-      toggle.title = collapsed ? 'Развернуть меню' : 'Свернуть меню';
+      toggle.title = collapsed ? tr('nav.expand.title', 'Развернуть меню') : tr('nav.collapse.title', 'Свернуть меню');
       const ico = $('#navToggleIco');
       if (ico) ico.textContent = collapsed ? '»' : '«';
     }
@@ -1427,6 +1427,10 @@ window.setWorkspace = setWorkspace;
     store.set('navCollapsed', collapsed);
     applyNav(collapsed);
   };
+  window.addEventListener('langchange', () => {
+    applyNav(document.body.classList.contains('nav-collapsed'));
+    if (ADMIN.cfg) fillServerFields();
+  });
   const saved = store.get('ws', 'radio');
   if (saved && saved !== 'radio' && saved !== 'settings') {
     // после инициализации: восстановить последний рабочий раздел
@@ -1438,7 +1442,7 @@ window.setWorkspace = setWorkspace;
 function fillPortSelect(id, cur, prefer, auto) {
   const sel = document.getElementById(id);
   if (!sel) return;
-  let h = auto ? '<option value="">Авто</option>' : '<option value="">— выберите —</option>';
+  let h = auto ? `<option value="">${tr('common.auto', 'Авто')}</option>` : `<option value="">${tr('settings.choose', '— выберите —')}</option>`;
   for (const p of ADMIN.ports) {
     const star = p.kind === prefer ? '★ ' : '';
     h += `<option value="${escHtml(p.device)}">${star}${escHtml(p.device)} — ${escHtml(p.desc || '')}</option>`;
@@ -1450,7 +1454,7 @@ function fillPortSelect(id, cur, prefer, auto) {
 function fillAudioSelect(id, cur, dir) {
   const sel = document.getElementById(id);
   if (!sel) return;
-  let h = '<option value="">Авто</option>';
+  let h = `<option value="">${tr('common.auto', 'Авто')}</option>`;
   const seen = new Set();
   for (const d of ADMIN.audio) {
     if (dir === 'in' && !(d.in > 0)) continue;

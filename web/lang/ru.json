@@ -1472,5 +1472,18 @@
   "settings.saved": "Настройки сохранены",
   "settings.denied": "Настройки сервера недоступны. Откройте пульт на ПК с трансивером или войдите по паролю.",
   "settings.portchanged": "Порты изменены — откройте пульт по новому адресу",
-  "settings.choose": "— выберите —"
+  "settings.choose": "— выберите —",
+  "hk.group.nav": "Навигация",
+  "hk.nav.radio": "Раздел «Радио»",
+  "hk.nav.ft8": "Раздел «FT8»",
+  "hk.nav.digi": "Раздел «Цифра»",
+  "hk.nav.cw": "Раздел «CW»",
+  "hk.nav.log": "Раздел «Журнал»",
+  "hk.nav.settings": "Раздел «Настройки»",
+  "nav.radio.title": "Радио (Alt+1)",
+  "nav.ft8.title": "FT8 (Alt+2)",
+  "nav.digi.title": "Цифра (Alt+3)",
+  "nav.cw.title": "CW (Alt+4)",
+  "nav.log.title": "Журнал (Alt+5)",
+  "nav.settings.title": "Настройки (Alt+6)"
 }

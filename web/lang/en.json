@@ -1476,5 +1476,18 @@
   "settings.saved": "Settings saved",
   "settings.denied": "Server settings are unavailable. Open the pult on the PC with the transceiver or sign in with the password.",
   "settings.portchanged": "Ports changed — open the pult at the new address",
-  "settings.choose": "— select —"
+  "settings.choose": "— select —",
+  "hk.group.nav": "Navigation",
+  "hk.nav.radio": "Workspace “Radio”",
+  "hk.nav.ft8": "Workspace “FT8”",
+  "hk.nav.digi": "Workspace “Digital”",
+  "hk.nav.cw": "Workspace “CW”",
+  "hk.nav.log": "Workspace “Log”",
+  "hk.nav.settings": "Workspace “Settings”",
+  "nav.radio.title": "Radio (Alt+1)",
+  "nav.ft8.title": "FT8 (Alt+2)",
+  "nav.digi.title": "Digital (Alt+3)",
+  "nav.cw.title": "CW (Alt+4)",
+  "nav.log.title": "Log (Alt+5)",
+  "nav.settings.title": "Settings (Alt+6)"
 }

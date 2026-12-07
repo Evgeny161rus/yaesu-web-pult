@@ -2418,6 +2418,13 @@ const HOTKEYS = (() => {
     renderControls({ [k]: S[k] });
   };
   const A = [
+    // Навигация по разделам: Alt+1…Alt+6
+    ['ws-radio', tr('hk.group.nav','Навигация'), tr('hk.nav.radio','Раздел «Радио»'), ['Alt+Digit1'], () => setWorkspace('radio')],
+    ['ws-ft8', tr('hk.group.nav','Навигация'), tr('hk.nav.ft8','Раздел «FT8»'), ['Alt+Digit2'], () => setWorkspace('ft8')],
+    ['ws-digi', tr('hk.group.nav','Навигация'), tr('hk.nav.digi','Раздел «Цифра»'), ['Alt+Digit3'], () => setWorkspace('digi')],
+    ['ws-cw', tr('hk.group.nav','Навигация'), tr('hk.nav.cw','Раздел «CW»'), ['Alt+Digit4'], () => setWorkspace('cw')],
+    ['ws-log', tr('hk.group.nav','Навигация'), tr('hk.nav.log','Раздел «Журнал»'), ['Alt+Digit5'], () => setWorkspace('log')],
+    ['ws-settings', tr('hk.group.nav','Навигация'), tr('hk.nav.settings','Раздел «Настройки»'), ['Alt+Digit6'], () => setWorkspace('settings')],
     // id, группа, название, клавиши по умолчанию, действие, [отпускание], [повтор при удержании]
     ['ptt', tr('hk.group.tx','Передача'), tr('hk.ptt','PTT — передача (держать)'), ['Space'],
       () => { opts.pttMode === 'toggle' ? (C.pttPressed ? pttUp() : pttDown()) : pttDown(); },

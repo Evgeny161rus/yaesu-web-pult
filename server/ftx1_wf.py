@@ -273,8 +273,9 @@ class Ftx1Wf:
                     try:
                         ser.write(f"WF{self.rate};".encode())
                     except Exception as e:
-                        self._status("unavailable", f"FTX-1 WF: {e}")
-                        return
+                        # A busy CAT-2 port during TX is not a reason to kill
+                        # the RF waterfall; keep reading and retry next time.
+                        log.warning("FTX-1 WF: ping: %s", e)
         except Exception as e:
             if not self._stop.is_set():
                 self._status("unavailable", f"FTX-1 WF: {e}")

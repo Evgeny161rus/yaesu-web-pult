@@ -1590,7 +1590,7 @@ function fillPortSelect(id, cur, prefer, auto) {
   sel.innerHTML = h;
   sel.value = cur || '';
 }
-const AUDIO_API_ORDER = ['MME', 'Windows DirectSound', 'Windows WASAPI', 'Windows WDM-KS'];
+const AUDIO_API_ORDER = ['Windows WASAPI', 'MME', 'Windows DirectSound', 'Windows WDM-KS'];
 const audioIsCodec = name => /usb audio (codec|device)/i.test(String(name || ''));
 function audioCore(name) {
   const m = /\(([^()]*)\)?\s*$/.exec(String(name || ''));

@@ -84,9 +84,12 @@ const C = {                         // состояние клиента
   wfMax: store.get('wfMax', 0),          // выбранный обзор водопада, 0 = авто
   wfSrc: 'audio',                        // источник водопада: audio | rf
   wfScope: false,                        // сервер умеет широкий USB-scope
+  wfReason: '',                          // почему аппаратный водопад недоступен (для баннера/настроек)
+  wfDismissed: '',                       // информационный баннер скрыт до смены причины
+  audioErr: '', audioErrKey: '',         // последняя ошибка звука и её ключ
   span: 4000, bw: 0,                      // действующий обзор и измеренная полоса звука трансивера
 };
-const ADMIN = { cfg: null, ports: [], audio: [], loaded: false };
+const ADMIN = { cfg: null, ports: [], audio: [], loaded: false, hamlib: [], hamlibError: '', hamlibReq: false, hamlibLoaded: false, status: null, urls: [] };
 const escHtml = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const opts = Object.assign({ echo: false, ns: false, agc: false, muteTx: true, pttMode: 'hold', space: true, palette: 'classic', micGain: 100, micId: '',
   sqMode: 'radio', sqThr: -60, tail: 500, scale: 'auto', hotkeys: true, rfWf: true,
@@ -128,7 +131,7 @@ function connect() {
   ws.onopen = () => { C.everOpen = true; send({ t: 'hello', pw: C.pw, rate: C.rate || 16000 }); };
   ws.onclose = () => {
     const first = !C.everOpen;
-    C.authed = false; renderMeters(); window.dxDesk?.offline(); setLink(false, tr('conn.lost','Нет связи с сервером'), 'conn.lost');
+    C.authed = false; renderMeters(); window.dxDesk?.offline(); setWfMsg(''); setLink(false, tr('conn.lost','Нет связи с сервером'), 'conn.lost');
     if (first && location.protocol === 'https:' && !C.certHint) {
       C.certHint = true;
       const url = location.origin + '/cert.pem';
@@ -146,6 +149,7 @@ function connect() {
       case 'hello_ok':
         C.authed = true; C.local = m.local; C.info = m;
         C.wfScope = !!m.wf_scope;
+        C.wfReason = C.wfScope ? '' : (m.wf_scope_reason || '');
         if (!m.local && C.pw) store.set('pw', C.pw);
         if (!C.rate) {                                   // первый вход: на этом ПК — максимальное качество
           C.rate = m.local ? 48000 : 16000; $('#optRate').value = C.rate;
@@ -154,9 +158,11 @@ function connect() {
         send({ t: 'audio', on: C.audioOn, rate: C.rate });
         $('#login').classList.add('hidden');
         $('#btnPanel').classList.toggle('hidden', !m.local);
+        // первый запуск: подтянуть серверные настройки для мастера
+        if (m.local && !store.get('wizardDone', false)) send({ t: 'admin_hello' });
         fillSelect($('.ctl[data-k=ctcss] select'), m.ctcss.map((v, i) => [i, v.toFixed(1)]));
         $('#srvInfo').textContent = `${tr('app.srv.info','Сервер')} v${m.version}. ${tr('app.srv.ptt','PTT')}: ${m.ptt_method}. ${tr('app.srv.maxtx','Ограничение передачи')}: ${m.max_tx} s.` + (m.audio_err ? ` ${tr('app.srv.audio','ЗВУК')}: ${m.audio_err}` : '');
-        setWfMsg(m.audio_err);
+        setWfMsg(m.audio_err, m.audio_err_key);
         updateSpan(true);
         renderWfMode();
         syncWfSource(true);
@@ -184,16 +190,17 @@ function connect() {
         C.wfSrc = m.mode === 'rf' ? 'rf' : 'audio';
         if (C.wfSrc !== 'rf') wf.rf = null;
         if (C.wfSrc === 'rf' && m.span) wf.rfSpan = m.span;
-        if (m.reason) C.wfScope = false;      // сервер сам переключил на звук
-        renderWfMode(); drawOverlay();
+        if (m.reason) { C.wfScope = false; C.wfReason = m.reason; }  // сервер сам переключил на звук
+        else if (C.wfSrc === 'rf') C.wfReason = '';
+        renderWfMode(); renderWfStatus(); renderSys(); drawOverlay();
         break;
       case 'wf_scope':
         C.wfScope = m.state === 'live';
+        C.wfReason = C.wfScope ? '' : (m.reason || '');
         if (C.wfScope) { renderWfMode(); syncWfSource(true); }
-        else if (m.reason) note(tr('wf.scope_err','Широкий водопад: ') + m.reason, 4000);
-        renderWfMode();
+        renderWfMode(); renderWfStatus(); renderSys();
         break;
-      case 'audio_status': setWfMsg(m.err_key ? tr(m.err_key, m.err) : m.err); break;
+      case 'audio_status': setWfMsg(m.err, m.err_key); break;
       case 'raw': catLine(m.line); break;
       case 'menu_list': buildMenu(m.items); break;
       case 'menu_val': setMenuVal(m.ex, m.v); break;
@@ -201,22 +208,39 @@ function connect() {
         ADMIN.cfg = m.cfg || null;
         ADMIN.ports = m.ports || [];
         ADMIN.audio = m.audio || [];
+        ADMIN.urls = m.urls || [];
         ADMIN.loaded = !!m.cfg;
         fillServerFields();
+        renderUrls();
+        if (window.wizardOnAdminInit) window.wizardOnAdminInit();
+        break;
+      case 'admin_status':
+        ADMIN.status = m.s || null;
+        renderClients();
+        break;
+      case 'hamlib_models':
+        ADMIN.hamlib = m.models || [];
+        ADMIN.hamlibError = m.error || '';
+        ADMIN.hamlibReq = false;
+        ADMIN.hamlibLoaded = true;
+        renderHamlibModels();
         break;
       case 'admin_saved':
         ADMIN.cfg = m.cfg || ADMIN.cfg;
         fillServerFields();
-        toast('Настройки сохранены');
-        if (m.port_change) note('Порты изменены — откройте пульт по новому адресу');
+        toast(tr('settings.saved', 'Настройки сохранены'));
+        if (m.port_change) note(tr('settings.portchanged', 'Порты изменены — откройте пульт по новому адресу'));
         break;
       case 'admin_devices':
         ADMIN.ports = m.ports || [];
         ADMIN.audio = m.audio || [];
+        ADMIN.urls = m.urls || ADMIN.urls;
         fillServerFields();
+        renderUrls();
         break;
       case 'admin_denied':
-        note('Настройки сервера недоступны. Откройте пульт на ПК с трансивером или войдите по паролю.');
+        note(tr('settings.denied', 'Настройки сервера недоступны. Откройте пульт на ПК с трансивером или войдите по паролю.'));
+        if (window.wizardDenied) window.wizardDenied();
         break;
       default:
         if (m.t?.startsWith('dx_')) { window.dxDesk?.on(m); break; }
@@ -255,22 +279,119 @@ function onBinary(b) {
   }
 }
 
-function setWfMsg(err) {
+function audioErrorInfo() {
+  return {
+    title: tr('sys.audio.title', 'Нет звука с трансивера'),
+    detail: C.local
+      ? tr('sys.audio.detail', 'Сервер не смог открыть звуковое устройство. Проверьте выбранную звуковую карту и что она не занята другой программой.')
+      : tr('sys.audio.detail.remote', 'На компьютере с сервером проверьте выбранную звуковую карту и что устройство не занято другой программой.'),
+    raw: C.audioErr || '',
+  };
+}
+function setWfMsg(err, key) {
+  C.audioErr = err || '';
+  C.audioErrKey = err ? (key || '') : '';
   const el = $('#wfMsg');
   el.classList.toggle('hidden', !err);
-  if (err) el.innerHTML = `<div><b>${tr('audio.no_rig','Нет звука с трансивера')}</b>${err.replace(/[&<]/g, c => c === '&' ? '&amp;' : '&lt;')}` +
-    (C.local ? '<br><br>' + tr('audio.select_panel','Выберите устройства в панели управления сервером (кнопка ⚙ вверху).') : '') + '</div>';
+  if (err) {
+    const stopped = C.audioErrKey === 'note.radio_stopped';
+    const info = stopped
+      ? { title: tr('sys.radio_stopped.title', 'Связь с трансивером остановлена'),
+          detail: tr('sys.radio_stopped.detail', 'Нажмите «Запустить» в панели управления сервером.'), raw: '' }
+      : audioErrorInfo();
+    el.innerHTML = `<div class="wf-msg-card"><b>${escHtml(info.title)}</b><span>${escHtml(info.detail)}</span></div>`;
+    el.title = info.raw || '';
+  } else {
+    el.title = '';
+  }
+  renderSys();
+}
+let sysShown = false;
+function renderSys() {
+  const el = $('#sysBanner');
+  if (!el) return;
+  const lk = C.linkState || null;
+  let s = null;
+  if (lk && !lk.ok && lk.key === 'conn.lost') {
+    s = { cls: 'bad', ico: '⛔', title: tr('sys.link.title', 'Нет связи с сервером'),
+          detail: tr('sys.link.detail', 'Пульт переподключается автоматически. Проверьте, что сервер запущен и адрес доступен.') };
+  } else if (C.audioErr && C.audioErrKey === 'note.radio_stopped') {
+    s = { cls: 'warn', ico: '⏸', title: tr('sys.radio_stopped.title', 'Связь с трансивером остановлена'),
+          detail: tr('sys.radio_stopped.detail', 'Нажмите «Запустить» в панели управления сервером.'),
+          action: C.local ? { label: tr('sys.radio_stopped.action', 'Открыть панель'), fn: () => window.open('panel.html', '_blank', 'noopener') } : null };
+  } else if (lk && !lk.ok) {
+    s = { cls: 'bad', ico: '⚠', title: tr('sys.radio.title', 'Трансивер не отвечает'),
+          detail: tr('sys.radio.detail', 'Сервер работает, но CAT-порт не отвечает. Проверьте кабель, порт и питание трансивера.') };
+  } else if (C.audioErr) {
+    const a = audioErrorInfo();
+    s = { cls: 'bad', ico: '🔇', title: a.title, detail: a.detail, raw: a.raw,
+          action: C.local ? { label: tr('sys.audio.action', 'Настройки звука'), fn: () => window.openSettings?.('audio') } : null };
+  } else if (C.wfReason && C.wfReason !== C.wfDismissed) {
+    const reason = I18N.getLang() === 'ru' ? C.wfReason + ' · ' : '';
+    s = { cls: 'info', ico: 'ℹ', title: tr('sys.wf.title', 'Аппаратный водопад недоступен'),
+          detail: reason + tr('sys.wf.detail', 'Используется звуковой водопад. На FTX-1 проверьте CAT-2 и Scope Stream; без кастомной прошивки выберите «Звук».'),
+          raw: C.wfReason, closable: true,
+          action: { label: tr('sys.wf.action', 'Настройки водопада'), fn: () => window.openSettings?.('wf') } };
+  }
+  if (!s) {
+    if (sysShown) requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+    el.classList.add('hidden'); sysShown = false; return;
+  }
+  const show = !sysShown;
+  el.className = 'sys-banner ' + s.cls;
+  $('#sysIco').textContent = s.ico;
+  $('#sysTitle').textContent = s.title;
+  const d = $('#sysDetail');
+  d.textContent = s.detail;
+  d.title = s.raw || '';
+  const a = $('#sysAction');
+  a.classList.toggle('hidden', !s.action);
+  if (s.action) { a.textContent = s.action.label; a.onclick = s.action.fn; } else a.onclick = null;
+  const x = $('#sysClose');
+  x.classList.toggle('hidden', !s.closable);
+  x.onclick = s.closable ? () => { C.wfDismissed = C.wfReason; renderSys(); } : null;
+  sysShown = true;
+  if (show) requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+}
+function renderWfStatus() {
+  const el = $('#wfLiveStatus');
+  if (!el) return;
+  let text;
+  if (C.wfScope) text = tr('sys.wf.live.rf', 'Аппаратный водопад доступен');
+  else if (C.wfReason) text = tr('sys.wf.live.audio', 'Сейчас: звуковой водопад') +
+    (I18N.getLang() === 'ru' ? ' — ' + C.wfReason : '');
+  else text = tr('sys.wf.live.audio', 'Сейчас: звуковой водопад');
+  el.textContent = text;
+  el.title = C.wfReason || '';
+}
+let txChipKey = '';
+function renderTxChip() {
+  const chip = $('#txChip');
+  if (!chip) return;
+  const tx = !!(S.tx || (C.pttPressed && C.txOwner));
+  const busy = !tx && !!C.pttBusy;
+  const sec = tx && C.txStart ? Math.floor((performance.now() - C.txStart) / 1000) : null;
+  const key = `${tx}|${busy}|${sec}|${I18N.getLang()}`;
+  if (key === txChipKey) return;
+  txChipKey = key;
+  chip.classList.toggle('hidden', !tx && !busy);
+  chip.classList.toggle('busy', busy);
+  document.body.classList.toggle('tx-global', tx || busy);
+  $('#txChipLabel').textContent = busy ? tr('sys.tx.busy', 'TX занят') : 'TX';
+  $('#txChipTime').textContent = sec != null ? sec + tr('sys.tx.s', ' с') : '';
 }
 function setLink(ok, text, key) {
   $('#linkDot').className = 'dot ' + (ok ? 'ok' : 'bad');
   C.linkState = { ok: !!ok, text: text || '', key: key || null };
   const t = key ? tr(key, text) : text;
   if (t != null) $('#rigInfo').textContent = t;
+  renderSys();
 }
 function refreshLink() {
-  const st = C.linkState; if (!st) return;
+  const st = C.linkState; if (!st) { renderSys(); return; }
   if (!st.ok && st.key) $('#rigInfo').textContent = tr(st.key, st.text);
   else if (st.text != null) $('#rigInfo').textContent = st.text;
+  renderSys();
 }
 
 // ------------------------------------------------------------------ отрисовка состояния
@@ -319,6 +440,7 @@ function renderBadges() {
   $('#bLock').classList.toggle('off', !S.lock);
   $('#bTx').classList.toggle('off', !S.tx);
   $('#bBusy').classList.toggle('off', !S.busy);
+  renderTxChip();
   $('#freqB').textContent = S.freq_b ? fmtFreq(S.freq_b) : '—';
   $('#lblB').textContent = R.vfo ? 'A:' : 'B:';
   $('#bTxB').classList.toggle('hidden', !S.split);
@@ -1311,9 +1433,11 @@ function updatePtt() {
   $('#pttState').textContent = C.pttBusy ? tr('app.ptt.other','Передаёт другой клиент')
     : C.pttPressed ? (C.txOwner ? tr('app.ptt.tx','ПЕРЕДАЧА') : tr('app.ptt.starting','Включаю…'))
       : C.micStream ? tr('app.ptt.ready','Микрофон готов') : tr('app.ptt.wait','Микрофон — по PTT');
+  renderTxChip();
 }
 setInterval(() => {
   $('#txTimer').textContent = (C.txOwner && C.txStart) ? `TX ${Math.floor((performance.now() - C.txStart) / 1000)} с` : '';
+  renderTxChip();
 }, 250);
 (() => {
   const b = $('#ptt');
@@ -1415,7 +1539,7 @@ window.setWorkspace = setWorkspace;
   const applyNav = collapsed => {
     document.body.classList.toggle('nav-collapsed', !!collapsed);
     if (toggle) {
-      toggle.title = collapsed ? 'Развернуть меню' : 'Свернуть меню';
+      toggle.title = collapsed ? tr('nav.expand.title', 'Развернуть меню') : tr('nav.collapse.title', 'Свернуть меню');
       const ico = $('#navToggleIco');
       if (ico) ico.textContent = collapsed ? '»' : '«';
     }
@@ -1427,6 +1551,18 @@ window.setWorkspace = setWorkspace;
     store.set('navCollapsed', collapsed);
     applyNav(collapsed);
   };
+  window.addEventListener('langchange', () => {
+    applyNav(document.body.classList.contains('nav-collapsed'));
+    if (ADMIN.cfg) fillServerFields();
+    refreshLink();
+    updatePtt();
+    setWfMsg(C.audioErr, C.audioErrKey);
+    renderWfStatus();
+    renderHamlibModels();
+    renderClients();
+    renderUrls();
+    window.wizardOnLang?.();
+  });
   const saved = store.get('ws', 'radio');
   if (saved && saved !== 'radio' && saved !== 'settings') {
     // после инициализации: восстановить последний рабочий раздел
@@ -1438,7 +1574,7 @@ window.setWorkspace = setWorkspace;
 function fillPortSelect(id, cur, prefer, auto) {
   const sel = document.getElementById(id);
   if (!sel) return;
-  let h = auto ? '<option value="">Авто</option>' : '<option value="">— выберите —</option>';
+  let h = auto ? `<option value="">${tr('common.auto', 'Авто')}</option>` : `<option value="">${tr('settings.choose', '— выберите —')}</option>`;
   for (const p of ADMIN.ports) {
     const star = p.kind === prefer ? '★ ' : '';
     h += `<option value="${escHtml(p.device)}">${star}${escHtml(p.device)} — ${escHtml(p.desc || '')}</option>`;
@@ -1450,7 +1586,7 @@ function fillPortSelect(id, cur, prefer, auto) {
 function fillAudioSelect(id, cur, dir) {
   const sel = document.getElementById(id);
   if (!sel) return;
-  let h = '<option value="">Авто</option>';
+  let h = `<option value="">${tr('common.auto', 'Авто')}</option>`;
   const seen = new Set();
   for (const d of ADMIN.audio) {
     if (dir === 'in' && !(d.in > 0)) continue;
@@ -1476,10 +1612,14 @@ function fillServerFields() {
   set('srv_wf_source', c.waterfall_source || 'auto');
   set('srv_ftx1_wf_rate', String(c.ftx1_wf_rate || 2));
   set('srv_ftx1_wf_baud', String(c.ftx1_wf_baud || 115200));
+  set('srv_max_tx', c.max_tx_seconds || 180);
+  set('srv_hamlib_path', c.hamlib_path || 'rigctld');
+  set('srv_hamlib_extra', c.hamlib_extra || '');
   set('srv_http_port', c.http_port || 8080);
   set('srv_https_port', c.https_port || 8443);
   chk('srv_http_lan', c.http_lan);
   set('srv_password', c.password || '');
+  renderHamlibModels();
   fillPortSelect('srv_cat_port', c.cat_port || '', 'enhanced', false);
   fillPortSelect('srv_ptt_port', c.ptt_port || '', 'standard', false);
   fillPortSelect('srv_ftx1_wf_port', c.ftx1_wf_port || '', 'standard', true);
@@ -1494,16 +1634,90 @@ function fillServerFields() {
   const oc = document.getElementById('opCall'), fc = document.getElementById('ftCall');
   if (oc && fc && oc.value && !fc.value) { fc.value = oc.value; fc.dispatchEvent(new Event('change')); }
 }
+function renderHamlibModels() {
+  const sel = document.getElementById('srv_hamlib_model');
+  if (!sel) return;
+  const cfg = ADMIN.cfg || {};
+  let cur = document.activeElement === sel ? sel.value : '';
+  if (!cur) cur = String(cfg.hamlib_model || sel.value || 1049);
+  const list = ADMIN.hamlib || [];
+  if (!list.length) {
+    sel.replaceChildren(new Option(`${tr('settings.hamlib.model.current', 'Модель')} ${cur}`, cur));
+  } else {
+    const frag = document.createDocumentFragment();
+    for (const m of list) {
+      const label = `${m.mfg ? m.mfg + ' — ' : ''}${m.name} (${m.id})`;
+      frag.append(new Option(label, String(m.id)));
+    }
+    sel.replaceChildren(frag);
+    sel.value = cur;
+    if (!sel.value) {
+      sel.add(new Option(`${tr('settings.hamlib.model.current', 'Модель')} ${cur}`, cur));
+      sel.value = cur;
+    }
+  }
+  const hint = document.getElementById('srvHamlibHint');
+  if (hint) {
+    hint.textContent = ADMIN.hamlibError
+      ? (I18N.getLang() === 'ru' ? ADMIN.hamlibError : tr('settings.hamlib.error', 'Не удалось получить список моделей. Проверьте путь к rigctld.'))
+      : ADMIN.hamlib.length
+        ? tr('settings.hamlib.models', 'Моделей: {n}').replace('{n}', ADMIN.hamlib.length)
+        : tr('settings.hamlib.empty', 'Список не загружен.');
+    hint.title = ADMIN.hamlibError || '';
+  }
+  toggleHamlibFields();
+}
+function toggleHamlibFields() {
+  const backend = document.getElementById('srv_radio_backend');
+  const ham = !!backend && backend.value === 'hamlib';
+  document.getElementById('srvHamlibFields')?.classList.toggle('hidden', !ham);
+  if (ham && !ADMIN.hamlibLoaded && !ADMIN.hamlibReq && !ADMIN.hamlibError) {
+    ADMIN.hamlibReq = true;
+    send({ t: 'admin_hamlib_models' });
+  }
+}
+let clientsKey = '';
+function renderClients() {
+  const el = document.getElementById('srvClients');
+  if (!el) return;
+  const clients = ADMIN.status && Array.isArray(ADMIN.status.clients) ? ADMIN.status.clients : null;
+  const key = `${I18N.getLang()}|` + (clients || []).map(c => `${c.name}|${c.local}|${c.audio}|${c.tx}`).join(';');
+  if (key === clientsKey) return;
+  clientsKey = key;
+  const count = document.getElementById('srvClientsCount');
+  if (count) count.textContent = clients && clients.length ? `(${clients.length})` : '';
+  const empty = `<span class="muted small">${escHtml(tr('settings.clients.empty', 'Пока никого'))}</span>`;
+  if (!clients || !clients.length) { el.innerHTML = empty; return; }
+  el.innerHTML = clients.map(c => {
+    const tags = [
+      c.local ? tr('settings.clients.thispc', 'этот ПК') : tr('settings.clients.net', 'по сети'),
+      c.audio ? tr('settings.clients.audio', 'звук') : '',
+      c.tx ? tr('settings.clients.tx', 'передача') : '',
+    ].filter(Boolean).map(x => escHtml(x)).join(' · ');
+    return `<div class="cl"><b>${escHtml(c.name || '?')}</b><span class="muted small">${tags}</span></div>`;
+  }).join('');
+}
+function renderUrls() {
+  const el = document.getElementById('srvUrls');
+  if (!el) return;
+  const urls = (ADMIN.urls || []).map(u => u.url + (u.kind === 'lan' ? ' (' + tr('settings.network.lan.short', 'сеть') + ')' : ''));
+  el.textContent = urls.length ? tr('settings.network.urls', 'Вход: ') + urls.join(' · ') : '';
+  el.title = urls.join('\n');
+}
 function saveServerFields() {
   const v = id => { const el = document.getElementById(id); return el ? el.value : ''; };
   const b = id => { const el = document.getElementById(id); return el ? !!el.checked : false; };
   send({ t: 'admin_save', cfg: {
     radio_backend: v('srv_radio_backend'),
+    hamlib_path: v('srv_hamlib_path').trim() || 'rigctld',
+    hamlib_model: +v('srv_hamlib_model') || 1049,
+    hamlib_extra: v('srv_hamlib_extra').trim(),
     cat_port: v('srv_cat_port'),
     cat_baud: +v('srv_cat_baud') || 38400,
     ptt_method: v('srv_ptt_method'),
     ptt_port: v('srv_ptt_port'),
     simulate: b('srv_simulate'),
+    max_tx_seconds: clamp(+v('srv_max_tx') || 180, 10, 1800),
     audio_in_name: v('srv_audio_in'),
     audio_out_name: v('srv_audio_out'),
     audio_api: v('srv_audio_api'),
@@ -1596,12 +1810,22 @@ function saveServerFields() {
 
   // 6b. Серверные поля и профиль станции
   const serverIds = ['srv_radio_backend', 'srv_cat_port', 'srv_cat_baud', 'srv_ptt_method', 'srv_ptt_port', 'srv_simulate',
+    'srv_max_tx', 'srv_hamlib_path', 'srv_hamlib_model', 'srv_hamlib_extra',
     'srv_audio_in', 'srv_audio_out', 'srv_audio_api', 'srv_wf_source', 'srv_ftx1_wf_port', 'srv_ftx1_wf_rate', 'srv_ftx1_wf_baud',
     'srv_http_port', 'srv_https_port', 'srv_http_lan', 'srv_password'];
   for (const id of serverIds) {
     const el = document.getElementById(id);
     if (el) el.addEventListener('change', saveServerFields);
   }
+  $('#srv_radio_backend')?.addEventListener('change', toggleHamlibFields);
+  $('#srvHamlibReload')?.addEventListener('click', () => {
+    ADMIN.hamlibError = '';
+    ADMIN.hamlibLoaded = false;
+    ADMIN.hamlibReq = true;
+    const hint = document.getElementById('srvHamlibHint');
+    if (hint) hint.textContent = tr('settings.hamlib.loading', 'Загружаю список…');
+    send({ t: 'admin_hamlib_models' });
+  });
   for (const id of ['opCall', 'opName', 'opQth', 'opExtra']) {
     const el = document.getElementById(id);
     if (el) el.addEventListener('change', () => send({ t: 'admin_save', cfg: {
@@ -1617,23 +1841,165 @@ function saveServerFields() {
   if (nav) nav.querySelectorAll('button').forEach(b => b.onclick = () => showGroup(b.dataset.sgroup));
 
   let prevNav = 'radio';
-  const open = () => {
+  const open = group => {
     prevNav = document.body.dataset.op || 'radio';
     modal.classList.remove('hidden');
-    showGroup('station');
+    const known = group && groups.some(g => g.dataset.sgroup === group);
+    showGroup(known ? group : 'station');
     if (!ADMIN.loaded) send({ t: 'admin_hello' });
     if (window.updateNav) window.updateNav('settings');
+    renderWfStatus();
   };
   const close = () => {
     modal.classList.add('hidden');
     if (window.updateNav) window.updateNav(prevNav);
   };
-  $('#btnSettings').onclick = open;
+  $('#btnSettings').onclick = () => open();
   $('#settingsClose').onclick = close;
   modal.addEventListener('click', e => { if (e.target === modal) close(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.classList.contains('hidden')) close(); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !modal.classList.contains('hidden') &&
+        document.getElementById('setupWizard')?.classList.contains('hidden')) close();
+  });
   window.openSettings = open;
   window.showSettingsGroup = showGroup;
+})();
+
+// ------------------------------------------------------------------ мастер первого запуска
+const WIZ = { open: false, step: 0, populated: false, loading: false };
+(function setupWizard() {
+  const overlay = $('#setupWizard');
+  if (!overlay) return;
+  const steps = $$('#wizSteps button');
+  const panels = $$('#setupWizard .wiz-step');
+  const next = $('#wizNext'), back = $('#wizBack'), skip = $('#wizSkip'), close = $('#wizClose');
+  const note = $('#wizNote');
+  const val = id => { const el = document.getElementById(id); return el ? el.value : ''; };
+  const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ''; };
+  const chk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = !!v; };
+
+  function syncAudioStatus() {
+    const el = $('#wizAudioStatus');
+    if (!el) return;
+    el.textContent = C.audioErr
+      ? tr('wizard.audio.err', 'Сейчас звук не открывается: ') + audioErrorInfo().detail
+      : tr('wizard.audio.ok', 'Звук на сервере открыт.');
+  }
+  function updateChrome() {
+    if (!panels.length) return;
+    $('#wizStepInfo').textContent = `${WIZ.step + 1} / ${panels.length}`;
+    const last = WIZ.step === panels.length - 1;
+    next.textContent = last ? tr('wizard.finish', 'Готово') : tr('wizard.next', 'Далее');
+    next.disabled = last && !ADMIN.loaded;
+    back.disabled = WIZ.step === 0;
+    steps.forEach((b, i) => b.classList.toggle('on', i === WIZ.step));
+    panels.forEach((p, i) => p.classList.toggle('on', i === WIZ.step));
+    if (ADMIN.loaded) note.textContent = tr('wizard.restart', 'После «Готово» связь с трансивером перезапустится с новыми настройками.');
+    else note.textContent = WIZ.loading
+      ? tr('wizard.loading', 'Загружаю настройки сервера…')
+      : tr('wizard.denied', 'Настройки сервера недоступны. Мастер можно пройти на компьютере с трансивером.');
+    syncAudioStatus();
+  }
+  function populate(force) {
+    if (!ADMIN.cfg || (WIZ.populated && !force)) return;
+    const c = ADMIN.cfg;
+    WIZ.populated = true;
+    setVal('wizCall', c.my_call || $('#opCall')?.value || '');
+    setVal('wizName', c.my_name || $('#opName')?.value || '');
+    setVal('wizQth', c.my_qth || $('#opQth')?.value || '');
+    setVal('wizBackend', c.radio_backend || 'native');
+    setVal('wizCatBaud', String(c.cat_baud || 38400));
+    setVal('wizPttMethod', c.ptt_method || 'TX1');
+    chk('wizSimulate', c.simulate);
+    setVal('wizAudioApi', c.audio_api || '');
+    setVal('wizWfSource', c.waterfall_source || 'auto');
+    setVal('wizWfRate', String(c.ftx1_wf_rate || 2));
+    setVal('wizWfBaud', String(c.ftx1_wf_baud || 115200));
+    fillPortSelect('wizCatPort', c.cat_port || '', 'enhanced', false);
+    fillPortSelect('wizPttPort', c.ptt_port || '', 'standard', false);
+    fillPortSelect('wizWfPort', c.ftx1_wf_port || '', 'standard', true);
+    fillAudioSelect('wizAudioIn', c.audio_in_name || '', 'in');
+    fillAudioSelect('wizAudioOut', c.audio_out_name || '', 'out');
+    setVal('wizCatPort', c.cat_port || '');
+    setVal('wizPttPort', c.ptt_port || '');
+    setVal('wizWfPort', c.ftx1_wf_port || '');
+    setVal('wizAudioIn', c.audio_in_name || '');
+    setVal('wizAudioOut', c.audio_out_name || '');
+    updateChrome();
+  }
+  function showStep(i) {
+    WIZ.step = clamp(i, 0, panels.length - 1);
+    updateChrome();
+    overlay.querySelector('.wizard-body')?.scrollTo?.({ top: 0 });
+  }
+  function open(auto) {
+    WIZ.open = true; WIZ.step = 0; WIZ.populated = false; WIZ.loading = !ADMIN.loaded;
+    overlay.classList.remove('hidden');
+    populate();
+    updateChrome();
+    if (!ADMIN.loaded) {
+      send({ t: 'admin_hello' });
+      setTimeout(() => {
+        if (WIZ.open && !ADMIN.loaded) { WIZ.loading = false; updateChrome(); }
+      }, 2500);
+    }
+    setTimeout(() => { if (WIZ.open) $('#wizCall')?.focus(); }, 80);
+  }
+  function finish() {
+    WIZ.open = false;
+    overlay.classList.add('hidden');
+    store.set('wizardDone', true);
+  }
+  function save() {
+    if (!ADMIN.loaded) { finish(); return; }
+    send({ t: 'admin_save', cfg: {
+      my_call: val('wizCall').trim().toUpperCase(),
+      my_name: val('wizName').trim(),
+      my_qth: val('wizQth').trim(),
+      radio_backend: val('wizBackend'),
+      cat_port: val('wizCatPort'),
+      cat_baud: +val('wizCatBaud') || 38400,
+      ptt_method: val('wizPttMethod'),
+      ptt_port: val('wizPttPort'),
+      simulate: !!$('#wizSimulate')?.checked,
+      audio_in_name: val('wizAudioIn'),
+      audio_out_name: val('wizAudioOut'),
+      audio_api: val('wizAudioApi').trim(),
+      waterfall_source: val('wizWfSource'),
+      ftx1_wf_port: val('wizWfPort'),
+      ftx1_wf_rate: +val('wizWfRate') || 2,
+      ftx1_wf_baud: +val('wizWfBaud') || 115200,
+    } });
+    finish();
+  }
+  function maybeFirstRun() {
+    if (store.get('wizardDone', false) || !ADMIN.cfg || WIZ.open) return;
+    if (ADMIN.cfg.my_call) { store.set('wizardDone', true); return; }
+    if (!$('#settingsModal').classList.contains('hidden')) return;
+    setTimeout(() => {
+      if (!store.get('wizardDone', false) && !WIZ.open && $('#settingsModal').classList.contains('hidden')) open(true);
+    }, 350);
+  }
+
+  window.openWizard = () => open(false);
+  window.maybeFirstRunWizard = maybeFirstRun;
+  window.wizardOnAdminInit = () => {
+    if (!ADMIN.loaded) return;
+    WIZ.loading = false;
+    if (WIZ.open) { populate(); updateChrome(); return; }
+    maybeFirstRun();
+  };
+  window.wizardDenied = () => { WIZ.loading = false; updateChrome(); };
+  window.wizardOnLang = () => { updateChrome(); };
+  $('#btnWizard').onclick = () => open(false);
+  $('#wizNext').onclick = () => { if (WIZ.step >= panels.length - 1) save(); else showStep(WIZ.step + 1); };
+  $('#wizBack').onclick = () => showStep(WIZ.step - 1);
+  $('#wizSkip').onclick = finish;
+  $('#wizClose').onclick = finish;
+  overlay.addEventListener('click', e => { if (e.target === overlay) finish(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && WIZ.open) finish(); });
+  steps.forEach((b, i) => b.onclick = () => showStep(i));
+  updateChrome();
 })();
 
 // ------------------------------------------------------------------ компоновка панелей
@@ -2414,6 +2780,13 @@ const HOTKEYS = (() => {
     renderControls({ [k]: S[k] });
   };
   const A = [
+    // Навигация по разделам: Alt+1…Alt+6
+    ['ws-radio', tr('hk.group.nav','Навигация'), tr('hk.nav.radio','Раздел «Радио»'), ['Alt+Digit1'], () => setWorkspace('radio')],
+    ['ws-ft8', tr('hk.group.nav','Навигация'), tr('hk.nav.ft8','Раздел «FT8»'), ['Alt+Digit2'], () => setWorkspace('ft8')],
+    ['ws-digi', tr('hk.group.nav','Навигация'), tr('hk.nav.digi','Раздел «Цифра»'), ['Alt+Digit3'], () => setWorkspace('digi')],
+    ['ws-cw', tr('hk.group.nav','Навигация'), tr('hk.nav.cw','Раздел «CW»'), ['Alt+Digit4'], () => setWorkspace('cw')],
+    ['ws-log', tr('hk.group.nav','Навигация'), tr('hk.nav.log','Раздел «Журнал»'), ['Alt+Digit5'], () => setWorkspace('log')],
+    ['ws-settings', tr('hk.group.nav','Навигация'), tr('hk.nav.settings','Раздел «Настройки»'), ['Alt+Digit6'], () => setWorkspace('settings')],
     // id, группа, название, клавиши по умолчанию, действие, [отпускание], [повтор при удержании]
     ['ptt', tr('hk.group.tx','Передача'), tr('hk.ptt','PTT — передача (держать)'), ['Space'],
       () => { opts.pttMode === 'toggle' ? (C.pttPressed ? pttUp() : pttDown()) : pttDown(); },
@@ -2510,7 +2883,7 @@ const HOTKEYS = (() => {
   document.addEventListener('keydown', e => {
     if (capture) { e.preventDefault(); e.stopPropagation(); capture(e); return; }
     const t = e.target;
-    const typing = t.matches('input[type=text], input[type=password], input[type=number], input:not([type]), select, textarea');
+    const typing = !!(t && t.matches && t.matches('input[type=text], input[type=password], input[type=number], input:not([type]), select, textarea'));
     if (typing) { if (e.key === 'Escape') t.blur(); return; }
     if (!$('#help').classList.contains('hidden') && (e.code === 'Escape' || e.code === 'F1' || comboOf(e) === 'Shift+Slash')) { e.preventDefault(); hideHelp(); return; }
     if (!opts.hotkeys) return;
@@ -2524,7 +2897,7 @@ const HOTKEYS = (() => {
     const a = map.get(comboOf(e));
     if (!a) return;
     e.preventDefault();
-    if (t.matches('input[type=range]')) t.blur();       // стрелки не должны двигать ползунок
+    if (t && t.matches && t.matches('input[type=range]')) t.blur();       // стрелки не должны двигать ползунок
     if (e.repeat && !a.repeat) return;
     held.add(e.code); a.down();
   }, true);

@@ -29,13 +29,13 @@
 </div>
 
 <nav id="sideNav" class="side-nav" aria-label="Разделы пульта">
-  <button data-ws="radio" class="on" title="Радио"><span class="ico">◉</span><span class="lbl">Радио</span></button>
-  <button data-ws="ft8" title="FT8"><span class="ico">≋</span><span class="lbl">FT8</span></button>
-  <button data-ws="digi" title="Цифра"><span class="ico">⌁</span><span class="lbl">Цифра</span></button>
-  <button data-ws="cw" title="CW"><span class="ico">·—</span><span class="lbl">CW</span></button>
-  <button data-ws="log" title="Журнал"><span class="ico">▤</span><span class="lbl">Журнал</span></button>
-  <button data-ws="settings" title="Настройки"><span class="ico">⚙</span><span class="lbl">Настройки</span></button>
-  <button id="navToggle" class="nav-toggle" type="button" title="Свернуть меню"><span class="ico" id="navToggleIco">«</span><span class="lbl">Свернуть</span></button>
+  <button data-ws="radio" class="on" title="Радио" data-i18n-title="nav.radio.title"><span class="ico">◉</span><span class="lbl" data-i18n="nav.radio">Радио</span></button>
+  <button data-ws="ft8" title="FT8" data-i18n-title="nav.ft8.title"><span class="ico">≋</span><span class="lbl" data-i18n="nav.ft8">FT8</span></button>
+  <button data-ws="digi" title="Цифра" data-i18n-title="nav.digi.title"><span class="ico">⌁</span><span class="lbl" data-i18n="nav.digi">Цифра</span></button>
+  <button data-ws="cw" title="CW" data-i18n-title="nav.cw.title"><span class="ico">·—</span><span class="lbl" data-i18n="nav.cw">CW</span></button>
+  <button data-ws="log" title="Журнал" data-i18n-title="nav.log.title"><span class="ico">▤</span><span class="lbl" data-i18n="nav.log">Журнал</span></button>
+  <button data-ws="settings" title="Настройки" data-i18n-title="nav.settings.title"><span class="ico">⚙</span><span class="lbl" data-i18n="nav.settings">Настройки</span></button>
+  <button id="navToggle" class="nav-toggle" type="button" title="Свернуть меню" data-i18n-title="nav.collapse.title"><span class="ico" id="navToggleIco">«</span><span class="lbl" data-i18n="nav.collapse">Свернуть</span></button>
 </nav>
 
 <header class="topbar">
@@ -47,6 +47,7 @@
     <button id="btnCw" data-op="cw" aria-pressed="false" data-i18n="mode.cw" data-i18n-title="mode.cw.title">CW</button>
   </div>
   <div class="top-actions">
+    <span id="txChip" class="tx-chip hidden" role="status" aria-live="polite"><span class="tx-led" aria-hidden="true"></span><b id="txChipLabel">TX</b><span id="txChipTime" class="mono"></span></span>
     <button id="btnAudio" data-i18n-dynamic class="btn chip" title="Звук приёмника на этом устройстве" data-i18n="top.audio" data-i18n-title="top.audio.title">🔇 Звук</button>
     <button id="btnRec" class="btn chip rec" title="Записать связь (приём и передачу) в файл на ПК с сервером" data-i18n="top.rec" data-i18n-title="top.rec.title">⏺ Запись</button>
     <label class="vol" title="Громкость на этом устройстве" data-i18n-title="top.vol.title"><input id="volume" type="range" min="0" max="200" value="100"></label>
@@ -57,6 +58,13 @@
     <button id="btnFull" class="btn chip icon" title="Во весь экран" data-i18n="top.full" data-i18n-title="top.full.title">⛶</button>
   </div>
 </header>
+
+<div id="sysBanner" class="sys-banner hidden" role="status" aria-live="polite">
+  <span class="sb-ico" id="sysIco" aria-hidden="true">⚠</span>
+  <div class="sb-body"><b id="sysTitle"></b><span id="sysDetail"></span></div>
+  <button type="button" class="btn small hidden" id="sysAction"></button>
+  <button type="button" class="btn chip icon sb-close hidden" id="sysClose" title="Скрыть" data-i18n-title="sys.dismiss">✕</button>
+</div>
 
 <main class="layout">
   <div class="col-left" id="colLeft">
@@ -746,31 +754,31 @@
     </header>
     <div class="settings-layout">
       <nav id="settingsNav" class="settings-nav" aria-label="Группы настроек">
-        <button data-sgroup="station" class="on">Станция</button>
-        <button data-sgroup="radio">Радио</button>
-        <button data-sgroup="audio">Звук</button>
-        <button data-sgroup="wf">Водопад</button>
-        <button data-sgroup="digital">Цифровые</button>
-        <button data-sgroup="network">Сеть/API</button>
-        <button data-sgroup="interface">Интерфейс</button>
+        <button data-sgroup="station" class="on" data-i18n="settings.station">Станция</button>
+        <button data-sgroup="radio" data-i18n="settings.radio">Радио</button>
+        <button data-sgroup="audio" data-i18n="settings.audio">Звук</button>
+        <button data-sgroup="wf" data-i18n="settings.wf">Водопад</button>
+        <button data-sgroup="digital" data-i18n="settings.digital">Цифровые</button>
+        <button data-sgroup="network" data-i18n="settings.network">Сеть/API</button>
+        <button data-sgroup="interface" data-i18n="settings.interface">Интерфейс</button>
       </nav>
       <div id="settingsBody" class="settings-body">
         <section class="settings-group on" data-sgroup="station">
-          <h3>Станция</h3>
-          <p class="muted small">Позывной, имя и QTH используются в CW, FT8 и журнале.</p>
+          <h3 data-i18n="settings.station">Станция</h3>
+          <p class="muted small" data-i18n="settings.station.hint">Позывной, имя и QTH используются в CW, FT8 и журнале.</p>
           <div id="setStation" class="settings-fields"></div>
         </section>
         <section class="settings-group" data-sgroup="radio">
-          <h3>Радио</h3>
-          <p class="muted small">CAT-порт, скорость, PTT и backend. Расширенные настройки — в панели сервера.</p>
+          <h3 data-i18n="settings.radio">Радио</h3>
+          <p class="muted small" data-i18n="settings.radio.hint">CAT-порт, скорость, PTT и backend. Расширенные настройки — в панели сервера.</p>
           <div id="setRadio" class="settings-fields">
             <div class="opts">
-              <label><span>Драйвер трансивера</span><select id="srv_radio_backend">
-                <option value="native">FTX-1 — нативный</option>
-                <option value="hamlib">Hamlib (другие модели)</option>
+              <label><span data-i18n="settings.radio.driver">Драйвер трансивера</span><select id="srv_radio_backend">
+                <option value="native" data-i18n="settings.radio.native">FTX-1 — нативный</option>
+                <option value="hamlib" data-i18n="settings.radio.hamlib.opt">Hamlib (другие модели)</option>
               </select></label>
-              <label><span>CAT-порт (Enhanced)</span><select id="srv_cat_port"></select></label>
-              <label><span>Скорость CAT</span><select id="srv_cat_baud">
+              <label><span data-i18n="settings.radio.cat">CAT-порт (Enhanced)</span><select id="srv_cat_port"></select></label>
+              <label><span data-i18n="settings.radio.baud">Скорость CAT</span><select id="srv_cat_baud">
                 <option value="4800">4800</option><option value="9600">9600</option>
                 <option value="19200">19200</option><option value="38400">38400</option>
                 <option value="115200">115200</option>
@@ -779,73 +787,175 @@
                 <option value="TX1">CAT TX1</option><option value="TX2">CAT TX2</option>
                 <option value="RTS">RTS</option><option value="DTR">DTR</option>
               </select></label>
-              <label><span>Порт для RTS/DTR</span><select id="srv_ptt_port"></select></label>
-              <label class="chk"><input type="checkbox" id="srv_simulate"> <span>Режим симулятора</span></label>
+              <label><span data-i18n="settings.radio.pttport">Порт для RTS/DTR</span><select id="srv_ptt_port"></select></label>
+              <label class="chk"><input type="checkbox" id="srv_simulate"> <span data-i18n="settings.radio.sim">Режим симулятора</span></label>
+              <label><span data-i18n="settings.radio.maxtx">Максимальная передача, с</span><input id="srv_max_tx" type="number" min="10" max="1800" step="10"></label>
             </div>
           </div>
-          <p class="muted small">Для Hamlib модель и путь задаются в панели сервера.</p>
-          <p><a class="btn" href="panel.html" target="_blank" rel="noopener">Расширенные настройки</a></p>
+          <div id="srvHamlibFields" class="hamlib-fields hidden">
+            <div class="opts">
+              <label><span data-i18n="settings.hamlib.path">Путь к rigctld</span><input id="srv_hamlib_path" class="text" placeholder="rigctld" autocomplete="off"></label>
+              <label><span data-i18n="settings.hamlib.model">Модель Hamlib</span><select id="srv_hamlib_model"></select></label>
+            </div>
+            <details class="settings-details">
+              <summary data-i18n="settings.hamlib.extra.summary">Дополнительные параметры Hamlib</summary>
+              <label><span data-i18n="settings.hamlib.extra">Параметры rigctld</span><input id="srv_hamlib_extra" class="text" placeholder="напр. -C civaddr=0x94" autocomplete="off"></label>
+            </details>
+            <p><button class="btn small" type="button" id="srvHamlibReload" data-i18n="settings.hamlib.reload">Обновить список моделей</button> <span id="srvHamlibHint" class="muted small"></span></p>
+          </div>
+          <p class="muted small" data-i18n="settings.radio.hamlib">Для Hamlib выберите модель и путь к rigctld. Остальные параметры — в расширенной панели сервера.</p>
+          <p><a class="btn" href="panel.html" target="_blank" rel="noopener" data-i18n="settings.advanced">Расширенные настройки</a></p>
         </section>
         <section class="settings-group" data-sgroup="audio">
-          <h3>Звук</h3>
+          <h3 data-i18n="settings.audio">Звук</h3>
           <div id="setAudio" class="settings-fields">
             <div class="opts" id="srvAudio">
-              <label><span>Звук приёма (на сервере)</span><select id="srv_audio_in"></select></label>
-              <label><span>Звук передачи (на сервере)</span><select id="srv_audio_out"></select></label>
-              <label><span>Драйвер звука</span><input id="srv_audio_api" class="text" placeholder="Авто (пусто)"></label>
+              <label><span data-i18n="settings.audio.in">Звук приёма (на сервере)</span><select id="srv_audio_in"></select></label>
+              <label><span data-i18n="settings.audio.out">Звук передачи (на сервере)</span><select id="srv_audio_out"></select></label>
+              <label><span data-i18n="settings.audio.api">Драйвер звука</span><input id="srv_audio_api" class="text" placeholder="Авто (пусто)" data-i18n-placeholder="settings.audio.api.ph"></label>
             </div>
           </div>
         </section>
         <section class="settings-group" data-sgroup="wf">
-          <h3>Водопад</h3>
+          <h3 data-i18n="settings.wf">Водопад</h3>
           <div id="setWf" class="settings-fields">
             <div class="opts" id="srvWf">
-              <label><span>Источник водопада</span><select id="srv_wf_source">
-                <option value="auto">Авто</option>
+              <label><span data-i18n="settings.wf.source">Источник водопада</span><select id="srv_wf_source">
+                <option value="auto" data-i18n="common.auto">Авто</option>
                 <option value="ftx1">FTX-1 WF (CAT-2)</option>
-                <option value="audio">Звук</option>
+                <option value="audio" data-i18n="settings.audio">Звук</option>
                 <option value="scope">USB-scope (FT4222)</option>
                 <option value="rtlsdr">RTL-SDR</option>
                 <option value="sdr">SDR</option>
               </select></label>
-              <label><span>Порт CAT-2 (Standard)</span><select id="srv_ftx1_wf_port"></select></label>
-              <label><span>Поток WF</span><select id="srv_ftx1_wf_rate">
-                <option value="1">WF1 — ~24 кадра/с</option>
-                <option value="2">WF2 — ~12 кадров/с</option>
+              <label><span data-i18n="settings.wf.cat2">Порт CAT-2 (Standard)</span><select id="srv_ftx1_wf_port"></select></label>
+              <label><span data-i18n="settings.wf.rate">Поток WF</span><select id="srv_ftx1_wf_rate">
+                <option value="1" data-i18n="settings.wf.rate1">WF1 — ~24 кадра/с</option>
+                <option value="2" data-i18n="settings.wf.rate2">WF2 — ~12 кадров/с</option>
               </select></label>
-              <label><span>Скорость CAT-2</span><select id="srv_ftx1_wf_baud">
+              <label><span data-i18n="settings.wf.baud">Скорость CAT-2</span><select id="srv_ftx1_wf_baud">
                 <option value="115200">115200</option>
                 <option value="38400">38400</option>
               </select></label>
             </div>
           </div>
-          <p class="muted small">На FTX-1: CAT-2 RATE = 115200. Без кастомной прошивки выберите «Звук» — водопад будет звуковым. Пол и контраст — на панели водопада.</p>
-          <p><a class="btn" href="panel.html" target="_blank" rel="noopener">Расширенные (SDR/FTDI)</a></p>
+          <p id="wfLiveStatus" class="muted small wf-live-status"></p>
+          <p class="muted small" data-i18n="settings.wf.hint">На FTX-1: CAT-2 RATE = 115200. Без кастомной прошивки выберите «Звук» — водопад будет звуковым. Пол и контраст — на панели водопада.</p>
+          <p><a class="btn" href="panel.html" target="_blank" rel="noopener" data-i18n="settings.advanced.sdr">Расширенные (SDR/FTDI)</a></p>
         </section>
         <section class="settings-group" data-sgroup="digital">
-          <h3>Цифровые режимы</h3>
-          <p class="muted small">FT8/FT4: позывной, локатор, мощность, повторы, UDP, PSK Reporter. RTTY/PSK/SSTV/FAX — на экране «Цифра».</p>
+          <h3 data-i18n="settings.digital">Цифровые режимы</h3>
+          <p class="muted small" data-i18n="settings.digital.hint">FT8/FT4: позывной, локатор, мощность, повторы, UDP, PSK Reporter. RTTY/PSK/SSTV/FAX — на экране «Цифра».</p>
           <div id="setDigital" class="settings-fields"></div>
         </section>
         <section class="settings-group" data-sgroup="network">
-          <h3>Сеть и API</h3>
+          <h3 data-i18n="settings.network">Сеть и API</h3>
           <div id="setNetwork" class="settings-fields">
             <div class="opts" id="srvNetwork">
-              <label><span>HTTP-порт (панель)</span><input id="srv_http_port" type="number" min="1" max="65535"></label>
-              <label><span>HTTPS-порт (пульт)</span><input id="srv_https_port" type="number" min="1" max="65535"></label>
-              <label class="chk"><input type="checkbox" id="srv_http_lan"> <span>HTTP доступен в локальной сети</span></label>
-              <label><span>Пароль для входа по сети</span><input id="srv_password" type="password" autocomplete="new-password"></label>
+              <label><span data-i18n="settings.network.http">HTTP-порт (панель)</span><input id="srv_http_port" type="number" min="1" max="65535"></label>
+              <label><span data-i18n="settings.network.https">HTTPS-порт (пульт)</span><input id="srv_https_port" type="number" min="1" max="65535"></label>
+              <label class="chk"><input type="checkbox" id="srv_http_lan"> <span data-i18n="settings.network.lan">HTTP доступен в локальной сети</span></label>
+              <label><span data-i18n="settings.network.password">Пароль для входа по сети</span><input id="srv_password" type="password" autocomplete="new-password"></label>
             </div>
           </div>
-          <p class="muted small">После смены портов откройте пульт по новому адресу. Для удалённого доступа нужен пароль.</p>
-          <p><a class="btn" href="panel.html" target="_blank" rel="noopener">Расширенные настройки</a></p>
+          <div class="settings-subhead"><span data-i18n="settings.clients">Подключённые пульты</span><b id="srvClientsCount" class="muted small"></b></div>
+          <div id="srvClients" class="clients-list"><span class="muted small" data-i18n="settings.clients.empty">Пока никого</span></div>
+          <p id="srvUrls" class="muted small mono"></p>
+          <p class="muted small" data-i18n="settings.network.hint">После смены портов откройте пульт по новому адресу. Для удалённого доступа нужен пароль.</p>
+          <p><a class="btn" href="panel.html" target="_blank" rel="noopener" data-i18n="settings.advanced">Расширенные настройки</a></p>
         </section>
         <section class="settings-group" data-sgroup="interface">
-          <h3>Интерфейс</h3>
+          <h3 data-i18n="settings.interface">Интерфейс</h3>
           <div id="setInterface"></div>
+          <p class="wizard-open-row"><button class="btn" type="button" id="btnWizard" data-i18n="wizard.open">Мастер настройки</button> <span class="muted small" data-i18n="wizard.open.hint">Пройти настройку станции, радио, звука и водопада заново.</span></p>
         </section>
       </div>
     </div>
+  </div>
+</div>
+
+<div id="setupWizard" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="wizTitle">
+  <div class="wizard-dialog">
+    <header class="settings-head">
+      <h2 id="wizTitle" data-i18n="wizard.title">Мастер настройки</h2>
+      <span id="wizStepInfo" class="muted small mono"></span>
+      <span class="spacer"></span>
+      <button type="button" class="btn chip icon" id="wizClose" title="Закрыть" data-i18n-title="wizard.close">✕</button>
+    </header>
+    <nav id="wizSteps" class="wiz-steps" aria-label="Шаги мастера">
+      <button type="button" data-wstep="0" class="on" data-i18n="wizard.step.station">Станция</button>
+      <button type="button" data-wstep="1" data-i18n="wizard.step.radio">Радио</button>
+      <button type="button" data-wstep="2" data-i18n="wizard.step.audio">Звук</button>
+      <button type="button" data-wstep="3" data-i18n="wizard.step.wf">Водопад</button>
+    </nav>
+    <div class="wizard-body">
+      <section class="wiz-step on" data-wstep="0">
+        <p class="muted small" data-i18n="wizard.station.hint">Позывной, имя и QTH используются в CW, FT8 и журнале. Их можно изменить позже в настройках.</p>
+        <div class="opts">
+          <label><span data-i18n="wizard.call">Позывной</span><input id="wizCall" class="text" maxlength="16" autocomplete="off" placeholder="R8ABC"></label>
+          <label><span data-i18n="wizard.name">Имя</span><input id="wizName" class="text" maxlength="40" autocomplete="off"></label>
+          <label><span data-i18n="wizard.qth">QTH</span><input id="wizQth" class="text" maxlength="80" autocomplete="off" placeholder="Город, QTH-локатор"></label>
+        </div>
+      </section>
+      <section class="wiz-step" data-wstep="1">
+        <p class="muted small" data-i18n="wizard.radio.hint">Выберите порт CAT и способ PTT. Для Hamlib модель и путь задаются в расширенной панели сервера.</p>
+        <div class="opts">
+          <label><span data-i18n="wizard.driver">Драйвер трансивера</span><select id="wizBackend">
+            <option value="native" data-i18n="settings.radio.native">FTX-1 — нативный</option>
+            <option value="hamlib" data-i18n="settings.radio.hamlib.opt">Hamlib (другие модели)</option>
+          </select></label>
+          <label><span data-i18n="wizard.cat">CAT-порт</span><select id="wizCatPort"></select></label>
+          <label><span data-i18n="wizard.baud">Скорость CAT</span><select id="wizCatBaud">
+            <option value="4800">4800</option><option value="9600">9600</option>
+            <option value="19200">19200</option><option value="38400">38400</option>
+            <option value="115200">115200</option>
+          </select></label>
+          <label><span data-i18n="wizard.ptt">PTT</span><select id="wizPttMethod">
+            <option value="TX1">CAT TX1</option><option value="TX2">CAT TX2</option>
+            <option value="RTS">RTS</option><option value="DTR">DTR</option>
+          </select></label>
+          <label><span data-i18n="wizard.pttport">Порт RTS/DTR</span><select id="wizPttPort"></select></label>
+          <label class="chk"><input type="checkbox" id="wizSimulate"> <span data-i18n="wizard.sim">Режим симулятора</span></label>
+        </div>
+      </section>
+      <section class="wiz-step" data-wstep="2">
+        <p class="muted small" data-i18n="wizard.audio.hint">Устройства звука выбираются на компьютере с сервером. Если звук уже работает, шаг можно пропустить.</p>
+        <div class="opts">
+          <label><span data-i18n="wizard.audio.in">Звук приёма</span><select id="wizAudioIn"></select></label>
+          <label><span data-i18n="wizard.audio.out">Звук передачи</span><select id="wizAudioOut"></select></label>
+          <label><span data-i18n="wizard.audio.api">Драйвер звука</span><input id="wizAudioApi" class="text" placeholder="Авто (пусто)" data-i18n-placeholder="settings.audio.api.ph"></label>
+        </div>
+        <p id="wizAudioStatus" class="muted small"></p>
+      </section>
+      <section class="wiz-step" data-wstep="3">
+        <p class="muted small" data-i18n="wizard.wf.hint">На FTX-1: CAT-2 RATE = 115200. Без кастомной прошивки выберите «Звук» — водопад будет звуковым.</p>
+        <div class="opts">
+          <label><span data-i18n="wizard.wf.source">Источник водопада</span><select id="wizWfSource">
+            <option value="auto" data-i18n="common.auto">Авто</option>
+            <option value="ftx1">FTX-1 WF (CAT-2)</option>
+            <option value="audio" data-i18n="settings.audio">Звук</option>
+            <option value="scope">USB-scope (FT4222)</option>
+            <option value="rtlsdr">RTL-SDR</option>
+            <option value="sdr">SDR</option>
+          </select></label>
+          <label><span data-i18n="wizard.wf.cat2">Порт CAT-2</span><select id="wizWfPort"></select></label>
+          <label><span data-i18n="wizard.wf.rate">Поток WF</span><select id="wizWfRate">
+            <option value="1" data-i18n="settings.wf.rate1">WF1 — ~24 кадра/с</option>
+            <option value="2" data-i18n="settings.wf.rate2">WF2 — ~12 кадров/с</option>
+          </select></label>
+          <label><span data-i18n="wizard.wf.baud">Скорость CAT-2</span><select id="wizWfBaud">
+            <option value="115200">115200</option><option value="38400">38400</option>
+          </select></label>
+        </div>
+      </section>
+    </div>
+    <p id="wizNote" class="muted small wizard-note"></p>
+    <footer class="wizard-foot">
+      <button type="button" class="btn" id="wizSkip" data-i18n="wizard.skip">Пропустить</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn" id="wizBack" data-i18n="wizard.back">Назад</button>
+      <button type="button" class="btn primary" id="wizNext" data-i18n="wizard.next">Далее</button>
+    </footer>
   </div>
 </div>
 

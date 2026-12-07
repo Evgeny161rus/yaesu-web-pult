@@ -28,6 +28,15 @@
   </div>
 </div>
 
+<nav id="sideNav" class="side-nav" aria-label="Разделы пульта">
+  <button data-ws="radio" class="on" title="Радио"><span class="ico">◉</span><span class="lbl">Радио</span></button>
+  <button data-ws="ft8" title="FT8"><span class="ico">≋</span><span class="lbl">FT8</span></button>
+  <button data-ws="digi" title="Цифра"><span class="ico">⌁</span><span class="lbl">Цифра</span></button>
+  <button data-ws="cw" title="CW"><span class="ico">·—</span><span class="lbl">CW</span></button>
+  <button data-ws="log" title="Журнал"><span class="ico">▤</span><span class="lbl">Журнал</span></button>
+  <button data-ws="settings" title="Настройки"><span class="ico">⚙</span><span class="lbl">Настройки</span></button>
+</nav>
+
 <header class="topbar">
   <div class="brand"><span class="dot" id="linkDot"></span><b>YAESU</b><span id="rigInfo" data-i18n-dynamic class="muted small" data-i18n="rig.nolink">нет связи</span></div>
   <div class="mode-switch" role="group" aria-label="Режим работы" data-i18n-aria-label="mode.group">
@@ -625,6 +634,13 @@
       </div>
     </div>
 
+    <div class="tab" id="tab-log">
+      <div class="log-screen">
+        <div class="log-title" data-i18n="log.title">Журнал и PSK Reporter</div>
+        <div id="logMoved"></div>
+      </div>
+    </div>
+
     <div class="tab" id="tab-menu">
       <div class="btn-row">
         <input id="menuSearch" class="text grow" placeholder="Поиск по меню (например MOD_SOURCE, AGC, USB)" data-i18n-placeholder="menu.search.ph">
@@ -727,7 +743,108 @@
       <span class="spacer"></span>
       <button class="btn chip icon" id="settingsClose" title="Закрыть" data-i18n-title="help.close">✕</button>
     </header>
-    <div class="settings-body" id="settingsBody"></div>
+    <div class="settings-layout">
+      <nav id="settingsNav" class="settings-nav" aria-label="Группы настроек">
+        <button data-sgroup="station" class="on">Станция</button>
+        <button data-sgroup="radio">Радио</button>
+        <button data-sgroup="audio">Звук</button>
+        <button data-sgroup="wf">Водопад</button>
+        <button data-sgroup="digital">Цифровые</button>
+        <button data-sgroup="network">Сеть/API</button>
+        <button data-sgroup="interface">Интерфейс</button>
+      </nav>
+      <div id="settingsBody" class="settings-body">
+        <section class="settings-group on" data-sgroup="station">
+          <h3>Станция</h3>
+          <p class="muted small">Позывной, имя и QTH используются в CW, FT8 и журнале.</p>
+          <div id="setStation" class="settings-fields"></div>
+        </section>
+        <section class="settings-group" data-sgroup="radio">
+          <h3>Радио</h3>
+          <p class="muted small">CAT-порт, скорость, PTT и backend. Расширенные настройки — в панели сервера.</p>
+          <div id="setRadio" class="settings-fields">
+            <div class="opts">
+              <label><span>Драйвер трансивера</span><select id="srv_radio_backend">
+                <option value="native">FTX-1 — нативный</option>
+                <option value="hamlib">Hamlib (другие модели)</option>
+              </select></label>
+              <label><span>CAT-порт (Enhanced)</span><select id="srv_cat_port"></select></label>
+              <label><span>Скорость CAT</span><select id="srv_cat_baud">
+                <option value="4800">4800</option><option value="9600">9600</option>
+                <option value="19200">19200</option><option value="38400">38400</option>
+                <option value="115200">115200</option>
+              </select></label>
+              <label><span>PTT</span><select id="srv_ptt_method">
+                <option value="TX1">CAT TX1</option><option value="TX2">CAT TX2</option>
+                <option value="RTS">RTS</option><option value="DTR">DTR</option>
+              </select></label>
+              <label><span>Порт для RTS/DTR</span><select id="srv_ptt_port"></select></label>
+              <label class="chk"><input type="checkbox" id="srv_simulate"> <span>Режим симулятора</span></label>
+            </div>
+          </div>
+          <p class="muted small">Для Hamlib модель и путь задаются в панели сервера.</p>
+          <p><a class="btn" href="panel.html" target="_blank" rel="noopener">Расширенные настройки</a></p>
+        </section>
+        <section class="settings-group" data-sgroup="audio">
+          <h3>Звук</h3>
+          <div id="setAudio" class="settings-fields">
+            <div class="opts" id="srvAudio">
+              <label><span>Звук приёма (на сервере)</span><select id="srv_audio_in"></select></label>
+              <label><span>Звук передачи (на сервере)</span><select id="srv_audio_out"></select></label>
+              <label><span>Драйвер звука</span><input id="srv_audio_api" class="text" placeholder="Авто (пусто)"></label>
+            </div>
+          </div>
+        </section>
+        <section class="settings-group" data-sgroup="wf">
+          <h3>Водопад</h3>
+          <div id="setWf" class="settings-fields">
+            <div class="opts" id="srvWf">
+              <label><span>Источник водопада</span><select id="srv_wf_source">
+                <option value="auto">Авто</option>
+                <option value="ftx1">FTX-1 WF (CAT-2)</option>
+                <option value="audio">Звук</option>
+                <option value="scope">USB-scope (FT4222)</option>
+                <option value="rtlsdr">RTL-SDR</option>
+                <option value="sdr">SDR</option>
+              </select></label>
+              <label><span>Порт CAT-2 (Standard)</span><select id="srv_ftx1_wf_port"></select></label>
+              <label><span>Поток WF</span><select id="srv_ftx1_wf_rate">
+                <option value="1">WF1 — ~24 кадра/с</option>
+                <option value="2">WF2 — ~12 кадров/с</option>
+              </select></label>
+              <label><span>Скорость CAT-2</span><select id="srv_ftx1_wf_baud">
+                <option value="115200">115200</option>
+                <option value="38400">38400</option>
+              </select></label>
+            </div>
+          </div>
+          <p class="muted small">На FTX-1: CAT-2 RATE = 115200. Без кастомной прошивки выберите «Звук» — водопад будет звуковым. Пол и контраст — на панели водопада.</p>
+          <p><a class="btn" href="panel.html" target="_blank" rel="noopener">Расширенные (SDR/FTDI)</a></p>
+        </section>
+        <section class="settings-group" data-sgroup="digital">
+          <h3>Цифровые режимы</h3>
+          <p class="muted small">FT8/FT4: позывной, локатор, мощность, повторы, UDP, PSK Reporter. RTTY/PSK/SSTV/FAX — на экране «Цифра».</p>
+          <div id="setDigital" class="settings-fields"></div>
+        </section>
+        <section class="settings-group" data-sgroup="network">
+          <h3>Сеть и API</h3>
+          <div id="setNetwork" class="settings-fields">
+            <div class="opts" id="srvNetwork">
+              <label><span>HTTP-порт (панель)</span><input id="srv_http_port" type="number" min="1" max="65535"></label>
+              <label><span>HTTPS-порт (пульт)</span><input id="srv_https_port" type="number" min="1" max="65535"></label>
+              <label class="chk"><input type="checkbox" id="srv_http_lan"> <span>HTTP доступен в локальной сети</span></label>
+              <label><span>Пароль для входа по сети</span><input id="srv_password" type="password" autocomplete="new-password"></label>
+            </div>
+          </div>
+          <p class="muted small">После смены портов откройте пульт по новому адресу. Для удалённого доступа нужен пароль.</p>
+          <p><a class="btn" href="panel.html" target="_blank" rel="noopener">Расширенные настройки</a></p>
+        </section>
+        <section class="settings-group" data-sgroup="interface">
+          <h3>Интерфейс</h3>
+          <div id="setInterface"></div>
+        </section>
+      </div>
+    </div>
   </div>
 </div>
 

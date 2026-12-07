@@ -1468,7 +1468,8 @@ class Station:
                           'cat_port', 'cat_baud', 'ptt_method', 'ptt_port',
                           'audio_in_name', 'audio_out_name', 'audio_api',
                           'audio_in_index', 'audio_out_index', 'simulate',
-                          'waterfall_source', 'scope_libft4222', 'scope_d2xx', 'scope_serial', 'scope_auto_download',
+                          'waterfall_source', 'ftx1_wf_port', 'ftx1_wf_baud', 'ftx1_wf_rate',
+                          'scope_libft4222', 'scope_d2xx', 'scope_serial', 'scope_auto_download',
                           'sdr_driver', 'sdr_device', 'sdr_format', 'sdr_sample_rate', 'sdr_gain')
             need_restart = self.running and any(new.get(k, self.cfg.get(k)) != self.cfg.get(k) for k in radio_keys)
             port_change = any(new.get(k, self.cfg.get(k)) != self.cfg.get(k) for k in ('http_port', 'https_port'))

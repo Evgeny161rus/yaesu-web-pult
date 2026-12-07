@@ -279,6 +279,8 @@ class SoundDeviceAudio:
         self.api_used = ''
         self.rx_level = 0.0
         self.names = ('', '')
+        self.latency_in = 0.0
+        self.latency_out = 0.0
 
     def start(self, on_rx):
         import sounddevice as sd
@@ -350,7 +352,9 @@ class SoundDeviceAudio:
             raise
         self.streams = [sin, sout]
         self.tx.clear()
-        log.info("Звук: задержка драйвера приём %.0f мс, передача %.0f мс", sin.latency * 1000, sout.latency * 1000)
+        self.latency_in = sin.latency * 1000
+        self.latency_out = sout.latency * 1000
+        log.info("Звук: задержка драйвера приём %.0f мс, передача %.0f мс", self.latency_in, self.latency_out)
 
     def stop(self):
         for s in self.streams:

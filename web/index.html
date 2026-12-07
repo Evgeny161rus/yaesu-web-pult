@@ -812,7 +812,17 @@
             <div class="opts" id="srvAudio">
               <label><span data-i18n="settings.audio.in">Звук приёма (на сервере)</span><select id="srv_audio_in"></select></label>
               <label><span data-i18n="settings.audio.out">Звук передачи (на сервере)</span><select id="srv_audio_out"></select></label>
-              <label><span data-i18n="settings.audio.api">Драйвер звука</span><input id="srv_audio_api" class="text" placeholder="Авто (пусто)" data-i18n-placeholder="settings.audio.api.ph"></label>
+              <label><span data-i18n="settings.audio.api">Драйвер звука</span><select id="srv_audio_api">
+                <option value="" data-i18n="settings.audio.api.auto">Авто — подобрать рабочий</option>
+                <option value="MME" data-i18n="settings.audio.api.mme">MME — стабильно, выше задержка</option>
+                <option value="Windows DirectSound" data-i18n="settings.audio.api.ds">DirectSound</option>
+                <option value="Windows WASAPI" data-i18n="settings.audio.api.wasapi">WASAPI — может не поддерживаться</option>
+                <option value="Windows WDM-KS" data-i18n="settings.audio.api.ks">WDM-KS — экспериментально</option>
+              </select></label>
+              <label class="chk"><input type="checkbox" id="srv_audio_all"> <span data-i18n="settings.audio.all">Показывать все устройства</span></label>
+              <p id="audioLiveStatus" class="muted small"></p>
+              <p id="audioWarn" class="small hidden warn-text"></p>
+              <p class="muted small" data-i18n="settings.audio.hint">Для FTX-1 выбирайте USB Audio Device. Остальные устройства — для внешних звуковых карт; при неверном выборе возможны задержки и искажения.</p>
             </div>
           </div>
         </section>
@@ -923,7 +933,13 @@
         <div class="opts">
           <label><span data-i18n="wizard.audio.in">Звук приёма</span><select id="wizAudioIn"></select></label>
           <label><span data-i18n="wizard.audio.out">Звук передачи</span><select id="wizAudioOut"></select></label>
-          <label><span data-i18n="wizard.audio.api">Драйвер звука</span><input id="wizAudioApi" class="text" placeholder="Авто (пусто)" data-i18n-placeholder="settings.audio.api.ph"></label>
+          <label><span data-i18n="wizard.audio.api">Драйвер звука</span><select id="wizAudioApi">
+            <option value="" data-i18n="settings.audio.api.auto">Авто — подобрать рабочий</option>
+            <option value="MME" data-i18n="settings.audio.api.mme">MME — стабильно, выше задержка</option>
+            <option value="Windows DirectSound" data-i18n="settings.audio.api.ds">DirectSound</option>
+            <option value="Windows WASAPI" data-i18n="settings.audio.api.wasapi">WASAPI — может не поддерживаться</option>
+            <option value="Windows WDM-KS" data-i18n="settings.audio.api.ks">WDM-KS — экспериментально</option>
+          </select></label>
         </div>
         <p id="wizAudioStatus" class="muted small"></p>
       </section>

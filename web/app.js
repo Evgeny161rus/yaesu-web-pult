@@ -217,6 +217,7 @@ function connect() {
       case 'admin_status':
         ADMIN.status = m.s || null;
         renderClients();
+        renderAudioStatus();
         break;
       case 'hamlib_models':
         ADMIN.hamlib = m.models || [];
@@ -1585,21 +1586,76 @@ function fillPortSelect(id, cur, prefer, auto) {
   sel.innerHTML = h;
   sel.value = cur || '';
 }
-function fillAudioSelect(id, cur, dir) {
-  const sel = document.getElementById(id);
-  if (!sel) return;
-  let h = `<option value="">${tr('common.auto', 'Авто')}</option>`;
-  const seen = new Set();
+const AUDIO_API_ORDER = ['MME', 'Windows DirectSound', 'Windows WASAPI', 'Windows WDM-KS'];
+const audioIsCodec = name => /usb audio (codec|device)/i.test(String(name || ''));
+function audioCore(name) {
+  const m = /\(([^()]*)\)?\s*$/.exec(String(name || ''));
+  let core = m && m[1] ? m[1] : String(name || '');
+  return core.replace(/^\s*\d+\s*-\s*/, '').trim().toLowerCase();
+}
+function audioEntries(dir) {
+  const map = new Map();
   for (const d of ADMIN.audio) {
     if (dir === 'in' && !(d.in > 0)) continue;
     if (dir === 'out' && !(d.out > 0)) continue;
-    if (seen.has(d.name)) continue;
-    seen.add(d.name);
-    h += `<option value="${escHtml(d.name)}">${escHtml(d.name)}${d.api ? ' (' + escHtml(d.api) + ')' : ''}</option>`;
+    const key = audioCore(d.name) || d.name;
+    const apiIndex = AUDIO_API_ORDER.indexOf(d.api);
+    const rank = { codec: audioIsCodec(d.name) ? 0 : 1, api: apiIndex < 0 ? 99 : apiIndex };
+    const old = map.get(key);
+    if (!old || rank.codec < old.rank.codec || (rank.codec === old.rank.codec && rank.api < old.rank.api)) {
+      map.set(key, { d, rank });
+    }
   }
-  if (cur && !seen.has(cur)) h += `<option value="${escHtml(cur)}">${escHtml(cur)}</option>`;
+  return [...map.values()].map(x => x.d)
+    .sort((a, b) => (audioIsCodec(b.name) - audioIsCodec(a.name)) || String(a.name).localeCompare(String(b.name)));
+}
+function fillAudioSelect(id, cur, dir, showAll) {
+  const sel = document.getElementById(id);
+  if (!sel) return;
+  if (showAll === undefined) showAll = !!store.get('audioAll', false);
+  const all = audioEntries(dir);
+  const current = cur ? all.find(d => audioCore(d.name) === audioCore(cur)) || null : null;
+  let list = all;
+  if (!showAll) {
+    list = all.filter(d => audioIsCodec(d.name) || d === current);
+    if (!list.length) list = all;
+  }
+  let h = `<option value="">${tr('common.auto', 'Авто')}</option>`;
+  for (const d of list) {
+    const star = audioIsCodec(d.name) ? '★ ' : '';
+    const rec = audioIsCodec(d.name) ? ' — ' + tr('settings.audio.recommended', 'рекомендуется') : '';
+    h += `<option value="${escHtml(d.name)}">${star}${escHtml(d.name)}${rec}</option>`;
+  }
+  if (cur && !list.some(d => d.name === cur)) {
+    if (!current) h += `<option value="${escHtml(cur)}">${escHtml(cur)} — ${tr('settings.audio.current', 'текущее')}</option>`;
+  }
   sel.innerHTML = h;
-  sel.value = cur || '';
+  sel.value = current ? current.name : (cur || '');
+  if (sel.value !== (current ? current.name : (cur || ''))) sel.value = '';
+}
+function renderAudioWarning() {
+  const el = document.getElementById('audioWarn');
+  if (!el) return;
+  const values = ['srv_audio_in', 'srv_audio_out'].map(id => document.getElementById(id)?.value || '');
+  const bad = values.filter(v => v && !audioIsCodec(v));
+  el.classList.toggle('hidden', !bad.length);
+  el.textContent = bad.length
+    ? tr('settings.audio.warn', 'Выбрано не USB-устройство трансивера. Для FTX-1 используйте USB Audio Device; иначе возможны задержки и искажения.')
+    : '';
+}
+function renderAudioStatus() {
+  const el = document.getElementById('audioLiveStatus');
+  if (!el) return;
+  const s = ADMIN.status;
+  if (!s || !Array.isArray(s.audio_names) || !s.audio_names.length) { el.textContent = ''; return; }
+  const names = s.audio_names || [];
+  const api = String(s.audio_api_used || '').replace(/^Windows /, '') || '—';
+  const li = Number(s.audio_latency_in || 0), lo = Number(s.audio_latency_out || 0);
+  const ov = Number(s.audio_overflows || 0), un = Number(s.audio_underflows || 0);
+  el.textContent = tr('settings.audio.live', 'Сейчас: {in} → {out}, драйвер {api}, задержка {li}/{lo} мс, потери {ov}/{un}')
+    .replace('{in}', names[0] || '—').replace('{out}', names[1] || '—')
+    .replace('{api}', api).replace('{li}', String(li)).replace('{lo}', String(lo))
+    .replace('{ov}', String(ov)).replace('{un}', String(un));
 }
 function fillServerFields() {
   const c = ADMIN.cfg;
@@ -1611,6 +1667,7 @@ function fillServerFields() {
   set('srv_ptt_method', c.ptt_method || 'TX1');
   chk('srv_simulate', c.simulate);
   set('srv_audio_api', c.audio_api || '');
+  chk('srv_audio_all', store.get('audioAll', false));
   set('srv_wf_source', c.waterfall_source || 'auto');
   set('srv_ftx1_wf_rate', String(c.ftx1_wf_rate || 2));
   set('srv_ftx1_wf_baud', String(c.ftx1_wf_baud || 115200));
@@ -1627,6 +1684,8 @@ function fillServerFields() {
   fillPortSelect('srv_ftx1_wf_port', c.ftx1_wf_port || '', 'standard', true);
   fillAudioSelect('srv_audio_in', c.audio_in_name || '', 'in');
   fillAudioSelect('srv_audio_out', c.audio_out_name || '', 'out');
+  renderAudioWarning();
+  renderAudioStatus();
   // профиль станции из config.json, если поля ещё пусты
   const st = { opCall: 'my_call', opName: 'my_name', opQth: 'my_qth', opExtra: 'my_extra' };
   for (const [id, k] of Object.entries(st)) {
@@ -1819,6 +1878,16 @@ function saveServerFields() {
     const el = document.getElementById(id);
     if (el) el.addEventListener('change', saveServerFields);
   }
+  $('#srv_audio_in')?.addEventListener('change', renderAudioWarning);
+  $('#srv_audio_out')?.addEventListener('change', renderAudioWarning);
+  $('#srv_audio_all')?.addEventListener('change', e => {
+    store.set('audioAll', !!e.target.checked);
+    const inCur = document.getElementById('srv_audio_in')?.value || '';
+    const outCur = document.getElementById('srv_audio_out')?.value || '';
+    fillAudioSelect('srv_audio_in', inCur, 'in', !!e.target.checked);
+    fillAudioSelect('srv_audio_out', outCur, 'out', !!e.target.checked);
+    renderAudioWarning();
+  });
   $('#srv_radio_backend')?.addEventListener('change', toggleHamlibFields);
   $('#srvHamlibReload')?.addEventListener('click', () => {
     ADMIN.hamlibError = '';
@@ -1977,6 +2046,7 @@ const WIZ = { open: false, step: 0, populated: false, loading: false };
   function maybeFirstRun() {
     if (store.get('wizardDone', false) || !ADMIN.cfg || WIZ.open) return;
     if (ADMIN.cfg.my_call) { store.set('wizardDone', true); return; }
+    if (window.innerWidth < 900) return;   // на телефоне мастер не перекрывает водопад
     if (!$('#settingsModal').classList.contains('hidden')) return;
     setTimeout(() => {
       if (!store.get('wizardDone', false) && !WIZ.open && $('#settingsModal').classList.contains('hidden')) open(true);

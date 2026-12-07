@@ -145,11 +145,11 @@
       <details class="advanced"><summary data-i18n="panel.audio_api">Драйвер звука</summary>
         <label class="field"><span data-i18n="panel.audio_api.win">Драйвер Windows</span>
           <select id="audio_api">
-            <option value="" data-i18n="panel.audio_api.auto">Авто (рекомендуется: WDM-KS напрямую, иначе WASAPI…)</option>
-            <option value="Windows WDM-KS" data-i18n="panel.audio_api.ks">WDM-KS — напрямую, мимо микшера Windows</option>
-            <option value="Windows WASAPI">WASAPI</option>
-            <option value="Windows DirectSound">DirectSound</option>
-            <option value="MME">MME</option>
+            <option value="" data-i18n="panel.audio_api.auto">Авто (обычно MME; если не работает — DirectSound)</option>
+            <option value="MME" data-i18n="panel.audio_api.mme">MME — стабильно, выше задержка</option>
+            <option value="Windows DirectSound" data-i18n="panel.audio_api.ds">DirectSound</option>
+            <option value="Windows WASAPI" data-i18n="panel.audio_api.wasapi">WASAPI — может не поддерживаться</option>
+            <option value="Windows WDM-KS" data-i18n="panel.audio_api.ks">WDM-KS — экспериментально</option>
           </select></label>
       </details>
       <div class="hint" id="audioHint"></div>

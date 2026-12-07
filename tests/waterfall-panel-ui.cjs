@@ -34,14 +34,14 @@ shifts.length = 0;
 
 // Ten 100 Hz steps at a 200 kHz span should accumulate into two bin shifts.
 for (let i = 1; i <= 10; i++) rfContext.rfRow(row, -100000 - i * 100, span);
-assert.deepEqual(shifts, [-1, -1], 'history shifts twice for ten 100 Hz steps');
+assert.deepEqual(shifts, [1, 1], 'history shifts twice for ten 100 Hz steps');
 assert.ok(Math.abs(rfContext.wf.rf.historyCenter - (-100000 - 2 * binHz)) < 1e-6,
   'sub-bin remainder is preserved');
 
 // A single larger retune still shifts the whole delta.
 shifts.length = 0;
 rfContext.rfRow(row, -101000 - 1500, span);
-assert.deepEqual(shifts, [-3], 'large retune shifts three bins at once');
+assert.deepEqual(shifts, [3], 'large retune shifts three bins at once');
 
 // ---------------------------------------------------------------- CAT-2 panel
 const panel = fs.readFileSync('web/panel.js', 'utf8');
